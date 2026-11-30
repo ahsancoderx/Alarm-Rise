@@ -56,7 +56,9 @@ class Alarm {
       );
 
   /// List aur cards mein dikhane ke liye ("Squats ×10" ya category ka naam).
+   String get huntItemId => referenceLabels;
   String get missionText => category == AlarmCategory.fitness
+  
       ? '${workout.title} ×$reps'
       : category.title;
 

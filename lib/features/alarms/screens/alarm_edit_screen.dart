@@ -10,9 +10,10 @@ import '../widgets/workout_picker.dart';
 import '../../../core/services/tone_catalog.dart';
 import '../widgets/tone_picker_sheet.dart';
 import 'package:permission_handler/permission_handler.dart';
+import '../../missions/hunt/hunt_item_picker.dart';
 
 class AlarmEditScreen extends ConsumerStatefulWidget {
-    final Alarm? alarm;
+  final Alarm? alarm;
   final AlarmCategory? category;
   final FitnessExercise? exercise;
 
@@ -33,6 +34,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
   late TextEditingController _label;
   String _refPhoto = '';
   String _refLabels = '';
+  String _huntItem = ''; // '' = random
   FitnessExercise _exercise = FitnessExercise.squats;
   int _reps = 10;
 
@@ -52,7 +54,8 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     _label = TextEditingController(text: a?.label ?? '');
     _refPhoto = a?.referencePhoto ?? '';
     _refLabels = a?.referenceLabels ?? '';
-        _exercise = a?.workout ?? widget.exercise ?? FitnessExercise.squats;
+    _huntItem = a?.huntItemId ?? '';
+    _exercise = a?.workout ?? widget.exercise ?? FitnessExercise.squats;
     _reps = a?.reps ?? _exercise.defaultReps;
   }
 
@@ -67,7 +70,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     if (picked != null) setState(() => _time = picked);
   }
 
-    Future<void> _pickTone() async {
+  Future<void> _pickTone() async {
     final picked = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -77,7 +80,8 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     );
     if (picked != null) setState(() => _tone = picked);
   }
-      static final _cameraCategories = {
+
+  static final _cameraCategories = {
     AlarmCategory.face,
     AlarmCategory.fitness,
     AlarmCategory.sky,
@@ -108,12 +112,13 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
       label: _label.text.trim(),
       enabled: widget.alarm?.enabled ?? true,
       referencePhoto: _refPhoto,
-      referenceLabels: _refLabels,
+      referenceLabels: _category == AlarmCategory.hunt ? _huntItem : _refLabels,
       exercise: _exercise.name,
       reps: _reps,
     ));
     Navigator.of(context).pop();
   }
+
   @override
   Widget build(BuildContext context) {
     final preview = Alarm(id: 0, hour: _time.hour, minute: _time.minute);
@@ -225,7 +230,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
             Alarm(id: 0, hour: 0, minute: 0, days: _days).repeatText,
             style: const TextStyle(color: AppColors.textSecondary),
           ),
-                    if (_category == AlarmCategory.room) ...[
+          if (_category == AlarmCategory.room) ...[
             const SizedBox(height: 24),
             const _SectionTitle('Reference spot'),
             ReferencePhotoPicker(
@@ -236,7 +241,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
               }),
             ),
           ],
-            if (_category == AlarmCategory.fitness) ...[
+          if (_category == AlarmCategory.fitness) ...[
             const SizedBox(height: 24),
             const _SectionTitle('Workout'),
             WorkoutPicker(
@@ -244,6 +249,13 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
               reps: _reps,
               onExercise: (e) => setState(() => _exercise = e),
               onReps: (r) => setState(() => _reps = r),
+            ),
+          ],
+          if (_category == AlarmCategory.hunt) ...[
+            const SizedBox(height: 24),
+            HuntItemPicker(
+              selectedId: _huntItem,
+              onChanged: (id) => setState(() => _huntItem = id),
             ),
           ],
           // Tone and vibration
@@ -257,7 +269,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                       color: AppColors.orange),
                   title: const Text('Alarm tone',
                       style: TextStyle(fontWeight: FontWeight.w600)),
-                    subtitle: Text(ToneCatalog.displayName(_tone)),
+                  subtitle: Text(ToneCatalog.displayName(_tone)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _pickTone,
                 ),

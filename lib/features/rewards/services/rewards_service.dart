@@ -31,6 +31,7 @@ int alarmBaseXp(Alarm a) {
     case AlarmCategory.sky:
     case AlarmCategory.room:
     case AlarmCategory.face:
+    case AlarmCategory.hunt:
       return 50;
     case AlarmCategory.fitness:
       return 40 + a.reps * 3;
@@ -128,7 +129,8 @@ class RewardsService {
       }
     });
   }
-    // ---------- Namaz ----------
+
+  // ---------- Namaz ----------
 
   /// Namaz tick/untick. Har namaz ka XP, aur paanchon par +20 bonus.
   Future<void> togglePrayer(Prayer p, String day, bool done) {

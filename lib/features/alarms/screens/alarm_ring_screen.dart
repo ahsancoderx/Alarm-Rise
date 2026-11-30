@@ -11,6 +11,7 @@ import '../../../data/models/alarm.dart';
 import '../../../data/models/alarm_category.dart';
 import '../../missions/face/face_mission.dart';
 import '../../missions/fitness/workout_mission.dart';
+import '../../missions/hunt/hunt_mission.dart';
 import '../../missions/math_mission.dart';
 import '../../missions/photo_mission.dart';
 import '../providers/alarms_provider.dart';
@@ -52,7 +53,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
     if (ok && mounted) setState(() => _muted = next);
   }
 
-    Future<void> _complete() async {
+  Future<void> _complete() async {
     final a = _alarm!;
     await plugin.Alarm.stop(a.id); // package purani volume khud wapas kar deta hai
     if (a.days.isEmpty) {
@@ -75,7 +76,8 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       a.category == AlarmCategory.fitness ||
       a.category == AlarmCategory.face ||
       a.category == AlarmCategory.sky ||
-      a.category == AlarmCategory.room;
+      a.category == AlarmCategory.room ||
+      a.category == AlarmCategory.hunt;
 
   Widget _buildMission(Alarm a) {
     switch (a.category) {
@@ -105,6 +107,11 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
         );
       case AlarmCategory.face:
         return FaceMission(onSolved: _complete);
+      case AlarmCategory.hunt:
+        return HuntMission(
+          itemId: a.huntItemId.isEmpty ? null : a.huntItemId,
+          onSolved: _complete,
+        );
       default:
         return _SimpleDismiss(onDismiss: _complete);
     }
@@ -215,7 +222,11 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
                       _header(a),
                       if (_isCompact(a)) const SizedBox(height: 8),
                       Expanded(
-                        child: SingleChildScrollView(child: _buildMission(a)),
+                        // Hunt ka apna layout hai (camera Expanded hai),
+                        // is liye usay scroll view mein nahi daalte.
+                        child: a.category == AlarmCategory.hunt
+                            ? _buildMission(a)
+                            : SingleChildScrollView(child: _buildMission(a)),
                       ),
                     ],
                   ),

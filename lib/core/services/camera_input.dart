@@ -31,6 +31,7 @@ class CameraInput {
       return null;
     }
     final plane = image.planes.first;
+    
     return InputImage.fromBytes(
       bytes: plane.bytes,
       metadata: InputImageMetadata(
