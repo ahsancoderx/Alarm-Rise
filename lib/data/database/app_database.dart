@@ -293,4 +293,7 @@ class AppDatabase extends _$AppDatabase {
           .go();
     }
   }
+    /// Dashboard ke liye poori history (sirf parhne ke liye).
+  Stream<List<PrayerLogRow>> watchAllPrayerLogs() =>
+      select(prayerLogsTable).watch();
 }

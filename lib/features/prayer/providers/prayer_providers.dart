@@ -26,6 +26,7 @@ final prayerLogsProvider = StreamProvider<List<PrayerLogRow>>(
       .watchPrayerLogsForDay(ref.watch(todayKeyProvider)),
 );
 
+
 /// Aaj ki kaun si namazein tick hain.
 final todayPrayerDoneProvider = Provider<Set<String>>((ref) {
   final logs = ref.watch(prayerLogsProvider).value ?? const <PrayerLogRow>[];

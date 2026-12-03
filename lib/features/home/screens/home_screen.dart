@@ -13,6 +13,7 @@ import '../providers/clock_provider.dart';
 import '../../prayer/providers/prayer_providers.dart';
 import '../../prayer/widgets/next_prayer_card.dart';
 import '../../prayer/widgets/prayer_alarm_sync.dart';
+import '../../dashboard/widgets/dashboard_entry_card.dart';
 
 const _weekdays = [
   'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
@@ -138,6 +139,8 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             _LevelBar(stats: stats, onTap: () => context.go('/rewards')),
+            const SizedBox(height: 12),
+            const DashboardEntryCard(),
             const SizedBox(height: 24),
             Row(
               children: [

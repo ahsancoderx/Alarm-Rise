@@ -8,6 +8,7 @@ import '../../features/rewards/screens/rewards_screen.dart';
 import '../../features/profile/screens/profile_screen.dart';
 import '../../features/rewards/screens/alarm_done_screen.dart';
 import '../../features/rewards/services/rewards_service.dart';
+import '../../features/dashboard/screens/dashboard_screen.dart';
 
 final appRouter = GoRouter(
   initialLocation: '/home',
@@ -16,6 +17,10 @@ final appRouter = GoRouter(
       path: '/ring/:id',
       builder: (c, s) =>
           AlarmRingScreen(alarmId: int.parse(s.pathParameters['id']!)),
+    ),
+        GoRoute(
+      path: '/dashboard',
+      builder: (c, s) => const DashboardScreen(),
     ),
     GoRoute(
       path: '/done',
