@@ -17,6 +17,8 @@ import '../../missions/photo_mission.dart';
 import '../providers/alarms_provider.dart';
 import '../../rewards/providers/rewards_providers.dart';
 import '../../rewards/services/rewards_service.dart';
+import '../../../core/utils/motivation_bank.dart';
+import '../../missions/typing/typing_mission.dart';
 
 class AlarmRingScreen extends ConsumerStatefulWidget {
   final int alarmId;
@@ -77,7 +79,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       a.category == AlarmCategory.face ||
       a.category == AlarmCategory.sky ||
       a.category == AlarmCategory.room ||
-      a.category == AlarmCategory.hunt;
+      a.category == AlarmCategory.hunt || a.category == AlarmCategory.typing;
 
   Widget _buildMission(Alarm a) {
     switch (a.category) {
@@ -110,6 +112,12 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       case AlarmCategory.hunt:
         return HuntMission(
           itemId: a.huntItemId.isEmpty ? null : a.huntItemId,
+          onSolved: _complete,
+        );
+              case AlarmCategory.typing:
+        return TypingMission(
+          hour: a.hour,
+          lines: typingLines(a.reps),
           onSolved: _complete,
         );
       default:

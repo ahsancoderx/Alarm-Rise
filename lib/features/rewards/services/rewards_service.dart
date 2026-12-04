@@ -32,6 +32,7 @@ int alarmBaseXp(Alarm a) {
     case AlarmCategory.room:
     case AlarmCategory.face:
     case AlarmCategory.hunt:
+    case AlarmCategory.typing:
       return 50;
     case AlarmCategory.fitness:
       return 40 + a.reps * 3;

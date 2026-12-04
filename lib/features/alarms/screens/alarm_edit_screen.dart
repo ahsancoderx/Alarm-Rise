@@ -11,6 +11,7 @@ import '../../../core/services/tone_catalog.dart';
 import '../widgets/tone_picker_sheet.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../missions/hunt/hunt_item_picker.dart';
+import '../../../core/utils/motivation_bank.dart';
 
 class AlarmEditScreen extends ConsumerStatefulWidget {
   final Alarm? alarm;
@@ -56,7 +57,9 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     _refLabels = a?.referenceLabels ?? '';
     _huntItem = a?.huntItemId ?? '';
     _exercise = a?.workout ?? widget.exercise ?? FitnessExercise.squats;
-    _reps = a?.reps ?? _exercise.defaultReps;
+    _reps = _category == AlarmCategory.typing
+    ? typingLines(a?.reps ?? 2)
+    : (a?.reps ?? _exercise.defaultReps);
   }
 
   @override
@@ -258,6 +261,26 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
               onChanged: (id) => setState(() => _huntItem = id),
             ),
           ],
+          if (_category == AlarmCategory.typing) ...[
+  const SizedBox(height: 24),
+  const _SectionTitle('Typing lines'),
+  Wrap(
+    spacing: 8,
+    children: [
+      for (final n in const [1, 2, 3, 5])
+        ChoiceChip(
+          label: Text('$n ${n == 1 ? 'line' : 'lines'}'),
+          selected: _reps == n,
+          onSelected: (_) => setState(() => _reps = n),
+        ),
+    ],
+  ),
+  const SizedBox(height: 6),
+  const Text(
+    'Lines match your alarm time. Calm ones for dawn, energetic ones for the day.',
+    style: TextStyle(color: AppColors.textSecondary),
+  ),
+],
           // Tone and vibration
           const SizedBox(height: 24),
           const _SectionTitle('Sound'),
