@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "918310930578",
+    "project_id": "dayspark-4bd3c",
+    "storage_bucket": "dayspark-4bd3c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:918310930578:android:0ceea76f5a6c7b6a8fbe4b",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB6N3s_mYZMxbYNSOyvvbJrmUd-ZI9clDU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

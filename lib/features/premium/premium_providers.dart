@@ -1,0 +1,135 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+
+import '../../data/database/database_provider.dart';
+
+const premiumMonthlyId = 'risequest_premium_monthly';
+const premiumYearlyId = 'risequest_premium_yearly';
+const _productIds = {premiumMonthlyId, premiumYearlyId};
+
+final settingsMapProvider = StreamProvider<Map<String, String>>(
+  (ref) => ref.watch(databaseProvider).watchSettings(),
+);
+
+final isPremiumProvider = Provider<bool>(
+  (ref) => ref.watch(settingsMapProvider).value?['is_premium'] == '1',
+);
+
+class PurchaseState {
+  final bool loading;
+  final bool storeAvailable;
+  final List<ProductDetails> products;
+  final bool busy;
+  final String? message;
+
+  const PurchaseState({
+    this.loading = true,
+    this.storeAvailable = false,
+    this.products = const [],
+    this.busy = false,
+    this.message,
+  });
+
+  PurchaseState copyWith({
+    bool? loading,
+    bool? storeAvailable,
+    List<ProductDetails>? products,
+    bool? busy,
+    String? message,
+  }) =>
+      PurchaseState(
+        loading: loading ?? this.loading,
+        storeAvailable: storeAvailable ?? this.storeAvailable,
+        products: products ?? this.products,
+        busy: busy ?? this.busy,
+        message: message,
+      );
+}
+
+final purchaseProvider =
+    NotifierProvider<PurchaseController, PurchaseState>(PurchaseController.new);
+
+class PurchaseController extends Notifier<PurchaseState> {
+  final _iap = InAppPurchase.instance;
+  StreamSubscription<List<PurchaseDetails>>? _sub;
+
+  @override
+  PurchaseState build() {
+    _sub = _iap.purchaseStream.listen(
+      _onUpdates,
+      onError: (_) =>
+          state = state.copyWith(busy: false, message: 'Purchase failed.'),
+    );
+    ref.onDispose(() => _sub?.cancel());
+    Future.microtask(load);
+    return const PurchaseState();
+  }
+
+  Future<void> load() async {
+    state = state.copyWith(loading: true);
+    try {
+      final ok = await _iap.isAvailable();
+      if (!ok) {
+        state = state.copyWith(loading: false, storeAvailable: false);
+        return;
+      }
+      final res = await _iap.queryProductDetails(_productIds);
+      final list = res.productDetails.toList()
+        ..sort((a, b) => a.rawPrice.compareTo(b.rawPrice));
+      state = state.copyWith(
+          loading: false, storeAvailable: true, products: list);
+    } catch (_) {
+      state = state.copyWith(loading: false, storeAvailable: false);
+    }
+  }
+
+  Future<void> _onUpdates(List<PurchaseDetails> list) async {
+    for (final p in list) {
+      switch (p.status) {
+        case PurchaseStatus.pending:
+          state = state.copyWith(busy: true);
+        case PurchaseStatus.error:
+          state = state.copyWith(
+              busy: false, message: p.error?.message ?? 'Purchase failed.');
+        case PurchaseStatus.canceled:
+          state = state.copyWith(busy: false);
+        case PurchaseStatus.purchased:
+        case PurchaseStatus.restored:
+          if (_productIds.contains(p.productID)) {
+            await ref.read(databaseProvider).setSetting('is_premium', '1');
+            state = state.copyWith(
+                busy: false, message: 'Premium unlocked. Thank you!');
+          }
+      }
+      if (p.pendingCompletePurchase) await _iap.completePurchase(p);
+    }
+  }
+
+  Future<void> buy(ProductDetails product) async {
+    state = state.copyWith(busy: true);
+    try {
+      // Subscriptions bhi isi se kharidi jati hain
+      final started = await _iap.buyNonConsumable(
+        purchaseParam: PurchaseParam(productDetails: product),
+      );
+      if (!started) state = state.copyWith(busy: false);
+    } catch (_) {
+      state = state.copyWith(
+          busy: false, message: 'Could not start the purchase.');
+    }
+  }
+
+  Future<void> restore() async {
+    state = state.copyWith(busy: true);
+    try {
+      await _iap.restorePurchases();
+      state = state.copyWith(
+          busy: false,
+          message: 'If you have an active subscription it will unlock shortly.');
+    } catch (_) {
+      state = state.copyWith(busy: false, message: 'Restore failed.');
+    }
+  }
+}
