@@ -1,5 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 final authStateProvider = StreamProvider<User?>(
   (ref) => FirebaseAuth.instance.userChanges(),
@@ -8,6 +10,7 @@ final authStateProvider = StreamProvider<User?>(
 class AuthService {
   AuthService._();
   static final _auth = FirebaseAuth.instance;
+  static bool _googleReady = false;
 
   static Future<void> signInEmail(String email, String password) async {
     await _auth.signInWithEmailAndPassword(
@@ -23,13 +26,40 @@ class AuthService {
   }
 
   static Future<void> signInGoogle() async {
-    await _auth.signInWithProvider(GoogleAuthProvider());
+    final google = GoogleSignIn.instance;
+    if (!_googleReady) {
+      await google.initialize(
+        serverClientId: dotenv.env['GOOGLE_WEB_CLIENT_ID'],
+      );
+      _googleReady = true;
+    }
+    try {
+      final account = await google.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw FirebaseAuthException(code: 'invalid-credential');
+      }
+      await _auth.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
+      );
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        throw FirebaseAuthException(code: 'canceled'); // user ne khud band kiya
+      }
+      throw FirebaseAuthException(
+        code: 'google-failed',
+        message: 'Google sign-in failed. Check SHA keys and try again.',
+      );
+    }
   }
 
   static Future<void> resetPassword(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim());
 
-  static Future<void> signOut() => _auth.signOut();
+  static Future<void> signOut() async {
+    if (_googleReady) await GoogleSignIn.instance.signOut();
+    await _auth.signOut();
+  }
 
   static Future<void> deleteAccount() async {
     await _auth.currentUser?.delete();
