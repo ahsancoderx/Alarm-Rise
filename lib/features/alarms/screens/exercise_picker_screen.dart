@@ -19,7 +19,7 @@ class ExercisePickerScreen extends StatelessWidget {
           final e = FitnessExercise.values[i];
           return Card(
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
               onTap: () => Navigator.of(context).pushReplacement(
                 MaterialPageRoute(
                   builder: (_) => AlarmEditScreen(
@@ -36,7 +36,7 @@ class ExercisePickerScreen extends StatelessWidget {
                       width: 56,
                       height: 56,
                       decoration: BoxDecoration(
-                        color: e.color.withValues(alpha: 0.12),
+                        color: e.color.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Icon(e.icon, color: e.color, size: 30),
@@ -48,9 +48,7 @@ class ExercisePickerScreen extends StatelessWidget {
                         children: [
                           Text(e.title,
                               style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.textPrimary)),
+                                  fontSize: 17, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),
                           Text(e.subtitle,
                               style: const TextStyle(
@@ -64,7 +62,8 @@ class ExercisePickerScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Icon(Icons.chevron_right_rounded),
+                    const Icon(Icons.chevron_right_rounded,
+                        color: AppColors.textSecondary),
                   ],
                 ),
               ),

@@ -14,7 +14,6 @@ void _sheet(BuildContext context, Widget child) => showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.background,
       builder: (_) => child,
     );
 
@@ -29,24 +28,25 @@ Widget _chips<T>({
   required bool Function(T) selected,
   required void Function(T) onTap,
 }) {
-  return Wrap(
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final i in items)
-        ChoiceChip(
-          label: Text(label(i)),
-          selected: selected(i),
-          showCheckmark: false,
-          labelStyle: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: selected(i) ? Colors.white : AppColors.textPrimary),
-          onSelected: (_) => onTap(i),
-        ),
-    ],
+  return Builder(
+    builder: (context) => Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final i in items)
+          ChoiceChip(
+            label: Text(label(i)),
+            selected: selected(i),
+            showCheckmark: false,
+            labelStyle: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: selected(i) ? Colors.white : context.ink),
+            onSelected: (_) => onTap(i),
+          ),
+      ],
+    ),
   );
 }
-
 // ---------------- Location ----------------
 
 class _LocationSheet extends ConsumerStatefulWidget {

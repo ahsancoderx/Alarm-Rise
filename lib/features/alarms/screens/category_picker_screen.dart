@@ -26,14 +26,14 @@ class CategoryPickerScreen extends StatelessWidget {
           final c = items[i];
           return Card(
             child: InkWell(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(22),
               onTap: () => Navigator.of(context).pushReplacement(
-  MaterialPageRoute(
-    builder: (_) => c == AlarmCategory.fitness
-        ? const ExercisePickerScreen()
-        : AlarmEditScreen(category: c),
-  ),
-),
+                MaterialPageRoute(
+                  builder: (_) => c == AlarmCategory.fitness
+                      ? const ExercisePickerScreen()
+                      : AlarmEditScreen(category: c),
+                ),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -43,7 +43,7 @@ class CategoryPickerScreen extends StatelessWidget {
                       width: 52,
                       height: 52,
                       decoration: BoxDecoration(
-                        color: c.color.withValues(alpha: 0.12),
+                        color: c.color.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(16),
                       ),
                       child: Icon(c.icon, color: c.color, size: 28),
@@ -53,8 +53,7 @@ class CategoryPickerScreen extends StatelessWidget {
                       c.title,
                       style: const TextStyle(
                         fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 2),

@@ -284,8 +284,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     label: const Text('Continue with Google',
                         style: TextStyle(
                             fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textPrimary)),
+                      fontWeight: FontWeight.w700)),
                   ),
                 ),
                 const SizedBox(height: 20),

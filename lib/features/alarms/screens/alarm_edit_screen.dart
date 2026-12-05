@@ -78,7 +78,6 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.background,
       builder: (_) => TonePickerSheet(selected: _tone),
     );
     if (picked != null) setState(() => _tone = picked);
@@ -177,7 +176,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                         fontSize: 72,
                         fontWeight: FontWeight.w800,
                         height: 1,
-                        color: AppColors.textPrimary,
+                  
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -197,13 +196,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
               ),
             ),
           ),
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Center(
-              child: Text('Tap to change time',
-                  style: TextStyle(color: AppColors.textSecondary)),
-            ),
-          ),
+          
 
           // Repeat
           const SizedBox(height: 24),
@@ -220,7 +213,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                 showCheckmark: false,
                 labelStyle: TextStyle(
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : AppColors.textPrimary,
+                  color: selected ? Colors.white : context.ink,
                 ),
                 onSelected: (v) => setState(() {
                   v ? _days.add(day) : _days.remove(day);
@@ -277,7 +270,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
   ),
   const SizedBox(height: 6),
   const Text(
-    'Lines match your alarm time. Calm ones for dawn, energetic ones for the day.',
+    'Lines match the time of your alarm.',
     style: TextStyle(color: AppColors.textSecondary),
   ),
 ],
@@ -363,8 +356,7 @@ class _SectionTitle extends StatelessWidget {
         text,
         style: const TextStyle(
           fontSize: 16,
-          fontWeight: FontWeight.w700,
-          color: AppColors.textPrimary,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );

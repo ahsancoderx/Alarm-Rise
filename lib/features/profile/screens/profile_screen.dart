@@ -10,6 +10,7 @@ import '../../auth/screens/auth_screen.dart';
 import '../../auth/services/auth_service.dart';
 import '../../premium/premium_providers.dart';
 import '../../premium/premium_screen.dart';
+import '../../../core/theme/theme_provider.dart';
 
 // TODO: apne asli links lagayein
 const _privacyUrl = 'https://example.com/privacy';
@@ -98,6 +99,8 @@ class ProfileScreen extends ConsumerWidget {
             onTap: () => _push(context, const PremiumScreen()),
           ),
           const SizedBox(height: 24),
+                    const SizedBox(height: 24),
+          const _Group(title: 'Appearance', children: [_ThemeSelector()]),
           _Group(title: 'Preferences', children: [
             _Tile(
               icon: Icons.keyboard_rounded,
@@ -427,6 +430,56 @@ class _Group extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+class _ThemeSelector extends ConsumerWidget {
+  const _ThemeSelector();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mode = ref.watch(themeModeProvider);
+
+    Widget seg(ThemeMode m, IconData icon, String label) {
+      final on = mode == m;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => setThemeMode(ref, m),
+          behavior: HitTestBehavior.opaque,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(vertical: 11),
+            decoration: BoxDecoration(
+              color: on ? AppColors.orange : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon,
+                    size: 18, color: on ? Colors.white : AppColors.textSecondary),
+                const SizedBox(width: 6),
+                Text(label,
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: on ? Colors.white : AppColors.textSecondary)),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: Row(
+        children: [
+          seg(ThemeMode.system, Icons.brightness_auto_rounded, 'System'),
+          seg(ThemeMode.light, Icons.light_mode_rounded, 'Light'),
+          seg(ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
+        ],
+      ),
     );
   }
 }

@@ -38,7 +38,7 @@ class WorkoutPicker extends StatelessWidget {
                     showCheckmark: false,
                     labelStyle: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: e == exercise ? Colors.white : AppColors.textPrimary,
+                      color: e == exercise ? Colors.white : context.ink,
                     ),
                     onSelected: (_) => onExercise(e),
                   ),
@@ -51,9 +51,7 @@ class WorkoutPicker extends StatelessWidget {
             Row(
               children: [
                 const Text('Reps to stop alarm',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary)),
+                    style: TextStyle(fontWeight: FontWeight.w600)),
                 const Spacer(),
                 IconButton.filledTonal(
                   onPressed: reps > minReps ? () => onReps(reps - 1) : null,

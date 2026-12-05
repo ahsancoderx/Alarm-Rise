@@ -59,7 +59,6 @@ class HabitsTab extends ConsumerWidget {
           context: context,
           isScrollControlled: true,
           showDragHandle: true,
-          backgroundColor: AppColors.background,
           builder: (_) => const _AddHabitSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
@@ -326,7 +325,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                       size: 20,
                       color: _icon == e.key
                           ? Colors.white
-                          : AppColors.textPrimary),
+                         : context.ink),
                   selected: _icon == e.key,
                   showCheckmark: false,
                   onSelected: (_) => setState(() => _icon = e.key),
@@ -344,7 +343,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                   showCheckmark: false,
                   labelStyle: TextStyle(
                       fontWeight: FontWeight.w600,
-                      color: _xp == x ? Colors.white : AppColors.textPrimary),
+                     color: _xp == x ? Colors.white : context.ink),
                   onSelected: (_) => setState(() => _xp = x),
                 ),
             ],

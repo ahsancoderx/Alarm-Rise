@@ -367,7 +367,7 @@ class _FaceMissionState extends State<FaceMission> {
             fontWeight: FontWeight.w800,
             color: _error != null
                 ? Colors.red.shade600
-                : (done ? _green : AppColors.textPrimary),
+                : (done ? _green : null),
           ),
         ),
         if (h.warning.isNotEmpty)

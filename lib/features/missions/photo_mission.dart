@@ -127,16 +127,7 @@ class _PhotoMissionState extends State<PhotoMission> {
             style: TextStyle(
                 color: Colors.red.shade600, fontWeight: FontWeight.w700),
           ),
-          if (_last!.labels.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Detected: ${_last!.labels.take(6).join(', ')}',
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 12, color: AppColors.textSecondary),
-              ),
-            ),
+          
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(

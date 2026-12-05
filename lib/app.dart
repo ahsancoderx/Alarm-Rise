@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_provider.dart';
 import 'core/widgets/splash_gate.dart';
 import 'features/alarms/providers/alarms_provider.dart';
 
@@ -61,10 +62,14 @@ class _RiseQuestAppState extends ConsumerState<RiseQuestApp>
 
   @override
   Widget build(BuildContext context) {
+    final mode = ref.watch(themeModeProvider);
+
     return MaterialApp.router(
       title: 'RiseQuest',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: mode,
       routerConfig: appRouter,
       builder: (context, child) =>
           SplashGate(child: child ?? const SizedBox.shrink()),

@@ -72,13 +72,8 @@ class HomeScreen extends ConsumerWidget {
       }
     }
 
-    final h = now.hour % 12 == 0 ? 12 : now.hour % 12;
-    final clock = '$h:${now.minute.toString().padLeft(2, '0')}';
-    final period = now.hour < 12 ? 'AM' : 'PM';
     final date =
-        '${_weekdays[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]}'
-        '  •  $clock $period';
-
+        '${_weekdays[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]}';
     final firstName = user?.displayName?.trim().split(' ').first;
 
     final questsTotal = 2 + habits.length;
@@ -92,7 +87,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 32),
           children: [
             const PrayerAlarmSync(),
             r(_Header(
@@ -103,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
               premium: premium,
               onAvatar: () => context.go('/profile'), // route alag ho to badal dein
             )),
-            const SizedBox(height: 20),
+            const SizedBox(height: 22),
             r(_HeroAlarmCard(
               alarm: next,
               remaining: nextTime?.difference(now),
@@ -148,13 +143,13 @@ class HomeScreen extends ConsumerWidget {
             r(_LevelBar(stats: stats, onTap: () => context.go('/rewards'))),
             const SizedBox(height: 12),
             r(const DashboardEntryCard()),
-            const SizedBox(height: 26),
+            const SizedBox(height: 28),
             r(_SectionHeader(
               title: "Today's quests",
               done: questsDone,
               total: questsTotal,
             )),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             _QuestTile(
               icon: Icons.alarm_rounded,
               title: 'Complete your alarm mission',
@@ -183,7 +178,7 @@ class HomeScreen extends ConsumerWidget {
               const Padding(
                 padding: EdgeInsets.only(top: 4),
                 child: Text(
-                  'Add habits in the Routine tab to see them here.',
+                  'Add habits in the Routine tab.',
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
@@ -219,19 +214,22 @@ class _Header extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(date.toUpperCase(),
+                  style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 11,
+                      letterSpacing: 1.3,
+                      fontWeight: FontWeight.w700)),
+              const SizedBox(height: 4),
               Text(
                 name == null ? greeting : '$greeting, $name',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800),
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4),
               ),
-              const SizedBox(height: 2),
-              Text(date,
-                  style: const TextStyle(
-                      color: AppColors.textSecondary, fontSize: 13)),
             ],
           ),
         ),
@@ -248,28 +246,60 @@ class _Header extends StatelessWidget {
                 style: TextStyle(
                     color: Colors.white,
                     fontSize: 11,
+                    letterSpacing: 0.6,
                     fontWeight: FontWeight.w800)),
           ),
         GestureDetector(
           onTap: onAvatar,
-          child: CircleAvatar(
-            radius: 22,
-            backgroundColor: AppColors.orange.withValues(alpha: 0.15),
-            backgroundImage:
-                photoUrl != null ? NetworkImage(photoUrl!) : null,
-            child: photoUrl == null
-                ? (name == null
-                    ? const Icon(Icons.person_rounded,
-                        color: AppColors.orange)
-                    : Text(name![0].toUpperCase(),
-                        style: const TextStyle(
-                            color: AppColors.orange,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 18)))
-                : null,
+          child: Container(
+            padding: const EdgeInsets.all(2.5),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient:
+                  LinearGradient(colors: [AppColors.gold, AppColors.orange]),
+            ),
+            child: CircleAvatar(
+              radius: 20,
+              backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+              backgroundImage:
+                  photoUrl != null ? NetworkImage(photoUrl!) : null,
+              child: photoUrl == null
+                  ? (name == null
+                      ? const Icon(Icons.person_rounded,
+                          color: AppColors.orange)
+                      : Text(name![0].toUpperCase(),
+                          style: const TextStyle(
+                              color: AppColors.orange,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17)))
+                  : null,
+            ),
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Glow extends StatelessWidget {
+  final Color color;
+  final double size;
+  final double alpha;
+  const _Glow(this.color, this.size, this.alpha);
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color.withValues(alpha: alpha), Colors.transparent],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -284,8 +314,9 @@ class _Pill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.12),
+        color: Colors.white.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -319,98 +350,109 @@ class _HeroAlarmCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = alarm;
     return Container(
-      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(30),
         gradient: const LinearGradient(
           colors: [AppColors.navy, Color(0xFF1B2B66)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.25),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
+            color: AppColors.navy.withValues(alpha: 0.28),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const _Pill(icon: Icons.alarm_rounded, text: 'NEXT ALARM'),
-              const Spacer(),
-              if (a != null && remaining != null)
-                _Pill(
-                    icon: Icons.schedule_rounded, text: _countdown(remaining!)),
-            ],
-          ),
-          const SizedBox(height: 18),
-          if (a == null) ...[
-            const Text('No alarm set',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 28,
-                    fontWeight: FontWeight.w800)),
-            const SizedBox(height: 4),
-            const Text('Create a mission alarm and rise with purpose.',
-                style: TextStyle(color: Colors.white70)),
-            const SizedBox(height: 18),
-            FilledButton.icon(
-              onPressed: onAdd,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.orange,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-              ),
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('Create alarm'),
-            ),
-          ] else ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(a.timeText,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 64,
-                        fontWeight: FontWeight.w800,
-                        height: 1)),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Text(a.period,
-                      style: const TextStyle(
-                          color: AppColors.orange,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: a.category.color.withValues(alpha: 0.25),
-                    borderRadius: BorderRadius.circular(10),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: Stack(
+          children: [
+            const Positioned(
+                right: -50, top: -50, child: _Glow(AppColors.orange, 200, 0.35)),
+            const Positioned(
+                left: -50, bottom: -80, child: _Glow(AppColors.gold, 170, 0.18)),
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const _Pill(icon: Icons.alarm_rounded, text: 'NEXT ALARM'),
+                      const Spacer(),
+                      if (a != null && remaining != null)
+                        _Pill(
+                            icon: Icons.schedule_rounded,
+                            text: _countdown(remaining!)),
+                    ],
                   ),
-                  child: Icon(a.category.icon,
-                      size: 16, color: Colors.white),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text('${a.missionText}  •  ${a.repeatText}',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70)),
-                ),
-              ],
+                  const SizedBox(height: 20),
+                  if (a == null) ...[
+                    const Text('No alarm set',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 4),
+                    const Text('Create a mission alarm and rise with purpose.',
+                        style: TextStyle(color: Colors.white70)),
+                    const SizedBox(height: 18),
+                    FilledButton.icon(
+                      onPressed: onAdd,
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Create alarm'),
+                    ),
+                  ] else ...[
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(a.timeText,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 66,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -1.5,
+                                height: 1)),
+                        const SizedBox(width: 8),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 9),
+                          child: Text(a.period,
+                              style: const TextStyle(
+                                  color: AppColors.orange,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(7),
+                          decoration: BoxDecoration(
+                            color: a.category.color.withValues(alpha: 0.3),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(a.category.icon,
+                              size: 16, color: Colors.white),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text('${a.missionText}  •  ${a.repeatText}',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70)),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -458,14 +500,14 @@ class _PremiumBanner extends StatelessWidget {
                             color: Colors.white,
                             fontSize: 17,
                             fontWeight: FontWeight.w800)),
-                    Text('Unlock all tones, missions and insights',
+                    Text('Tones, missions and insights',
                         style: TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               ),
               Container(
                 padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
@@ -498,9 +540,9 @@ class _SectionHeader extends StatelessWidget {
           children: [
             Text(title,
                 style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800)),
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.2)),
             const Spacer(),
             Text('$done / $total',
                 style: const TextStyle(
@@ -547,20 +589,20 @@ class _StatCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 40,
-              height: 40,
+              width: 42,
+              height: 42,
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: Icon(icon, color: color, size: 23),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(value,
                 style: const TextStyle(
-                    color: AppColors.textPrimary,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800)),
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5)),
             Text(label, style: const TextStyle(color: AppColors.textSecondary)),
           ],
         ),
@@ -578,15 +620,15 @@ class _LevelBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
               Container(
-                width: 46,
-                height: 46,
+                width: 48,
+                height: 48,
                 alignment: Alignment.center,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
@@ -597,7 +639,7 @@ class _LevelBar extends StatelessWidget {
                     style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 18)),
+                        fontSize: 19)),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -607,7 +649,7 @@ class _LevelBar extends StatelessWidget {
                     Text('Level ${stats.level}',
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 15)),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     LinearProgressIndicator(
                       value: stats.levelProgress,
                       minHeight: 7,
@@ -615,7 +657,7 @@ class _LevelBar extends StatelessWidget {
                       color: AppColors.orange,
                       backgroundColor: AppColors.border,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Text('${fmtNum(stats.xpToNext)} XP to next level',
                         style: const TextStyle(
                             fontSize: 12, color: AppColors.textSecondary)),
@@ -653,7 +695,7 @@ class _QuestTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       child: ListTile(
         onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         leading: AnimatedSwitcher(
           duration: const Duration(milliseconds: 250),
@@ -666,7 +708,7 @@ class _QuestTile extends StatelessWidget {
         title: Text(
           title,
           style: TextStyle(
-            color: done ? AppColors.textSecondary : AppColors.textPrimary,
+            color: done ? AppColors.textSecondary : null,
             decoration: done ? TextDecoration.lineThrough : null,
             fontWeight: FontWeight.w600,
           ),

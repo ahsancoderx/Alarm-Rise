@@ -183,7 +183,7 @@ class NamazTab extends ConsumerWidget {
                               fontSize: 15,
                               color: isNext
                                   ? AppColors.orange
-                                  : AppColors.textPrimary)),
+                                  : context.ink)),
                       IconButton(
                         icon: Icon(
                             alarmOn

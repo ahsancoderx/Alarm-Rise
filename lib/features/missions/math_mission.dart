@@ -23,8 +23,9 @@ class _MathMissionState extends State<MathMission> {
   @override
   void initState() {
     super.initState();
-    _questions =
-        (List<MathQuestion>.of(mathQuestions)..shuffle(_rng)).take(widget.total).toList();
+    _questions = (List<MathQuestion>.of(mathQuestions)..shuffle(_rng))
+        .take(widget.total)
+        .toList();
   }
 
   @override
@@ -81,14 +82,13 @@ class _MathMissionState extends State<MathMission> {
         const SizedBox(height: 24),
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(28),
             child: Text(
               q.text,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 24,
+                fontSize: 26,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
               ),
             ),
           ),
@@ -105,12 +105,6 @@ class _MathMissionState extends State<MathMission> {
           decoration: InputDecoration(
             hintText: 'Your answer',
             errorText: _error,
-            filled: true,
-            fillColor: AppColors.card,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.border),
-            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -118,10 +112,6 @@ class _MathMissionState extends State<MathMission> {
           height: 60,
           child: FilledButton(
             onPressed: _submit,
-            style: FilledButton.styleFrom(
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16)),
-            ),
             child: const Text('Submit',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),

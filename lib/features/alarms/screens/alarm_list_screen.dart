@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,15 +31,15 @@ class AlarmListScreen extends ConsumerWidget {
           ),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('New alarm'),
+        label: const Text('New alarm',
+            style: TextStyle(fontWeight: FontWeight.w700)),
       ),
       body: alarms.isEmpty
           ? const _EmptyState()
           : ListView.separated(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
               itemCount: alarms.length,
-              separatorBuilder: (_, _) =>
-                  const SizedBox(height: 12),
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, i) {
                 final alarm = alarms[i];
 
@@ -52,16 +51,15 @@ class AlarmListScreen extends ConsumerWidget {
                     padding: const EdgeInsets.only(right: 24),
                     decoration: BoxDecoration(
                       color: Colors.red.shade400,
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(22),
                     ),
                     child: const Icon(
                       Icons.delete_rounded,
                       color: Colors.white,
                     ),
                   ),
-                  onDismissed: (_) => ref
-                      .read(alarmsProvider.notifier)
-                      .remove(alarm.id),
+                  onDismissed: (_) =>
+                      ref.read(alarmsProvider.notifier).remove(alarm.id),
                   child: _AlarmCard(
                     alarm: alarm,
                     onTap: () => _openEditor(context, alarm),
@@ -71,9 +69,8 @@ class AlarmListScreen extends ConsumerWidget {
                       context.go('/ring/${alarm.id}');
                     },
 
-                    onToggle: () => ref
-                        .read(alarmsProvider.notifier)
-                        .toggle(alarm.id),
+                    onToggle: () =>
+                        ref.read(alarmsProvider.notifier).toggle(alarm.id),
                   ),
                 );
               },
@@ -98,16 +95,27 @@ class _AlarmCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dim = !alarm.enabled;
+    final accent = dim ? AppColors.textSecondary : alarm.category.color;
 
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         onTap: onTap,
         onLongPress: onLongPress,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
           child: Row(
             children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(alarm.category.icon, color: accent, size: 25),
+              ),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,21 +126,20 @@ class _AlarmCard extends StatelessWidget {
                         Text(
                           alarm.timeText,
                           style: TextStyle(
-                            fontSize: 40,
+                            fontSize: 34,
                             fontWeight: FontWeight.w800,
+                            letterSpacing: -0.8,
                             height: 1,
-                            color: dim
-                                ? AppColors.textSecondary
-                                : AppColors.textPrimary,
+                            color: dim ? AppColors.textSecondary : null,
                           ),
                         ),
-                        const SizedBox(width: 6),
+                        const SizedBox(width: 5),
                         Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
+                          padding: const EdgeInsets.only(bottom: 3),
                           child: Text(
                             alarm.period,
                             style: TextStyle(
-                              fontSize: 16,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: dim
                                   ? AppColors.textSecondary
@@ -142,15 +149,18 @@ class _AlarmCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 6),
                     Text(
                       [
                         alarm.repeatText,
                         alarm.missionText,
                         if (alarm.label.isNotEmpty) alarm.label,
                       ].join('  •  '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: AppColors.textSecondary,
+                        fontSize: 13,
                       ),
                     ),
                   ],
@@ -187,19 +197,13 @@ class _EmptyState extends StatelessWidget {
             SizedBox(height: 16),
             Text(
               'No alarms yet',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-                color: AppColors.textPrimary,
-              ),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
             SizedBox(height: 8),
             Text(
-              'Tap "New alarm" to create your first mission alarm.',
+              'Tap "New alarm" to create your first one.',
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(color: AppColors.textSecondary),
             ),
           ],
         ),
