@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/splash_gate.dart';
 import 'features/alarms/providers/alarms_provider.dart';
 
 class RiseQuestApp extends ConsumerStatefulWidget {
@@ -27,7 +28,7 @@ class _RiseQuestAppState extends ConsumerState<RiseQuestApp>
   }
 
   Future<void> _setup() async {
-        _sub = plugin.Alarm.ringing.listen((set) {
+    _sub = plugin.Alarm.ringing.listen((set) {
       if (set.alarms.isNotEmpty) _openRing(set.alarms.first.id);
     });
     await _checkRinging();
@@ -65,6 +66,8 @@ class _RiseQuestAppState extends ConsumerState<RiseQuestApp>
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: appRouter,
+      builder: (context, child) =>
+          SplashGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }
