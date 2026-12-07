@@ -13,10 +13,10 @@ class HuntMission extends StatefulWidget {
   /// Item sahi scan ho to yeh call hota hai (alarm band karne ke liye).
   final VoidCallback onSolved;
 
-  /// null ya khali = random item.
-  final String? itemId;
+  /// Comma wali ids. null ya khali = sab items mein se random.
+  final String? itemIds;
 
-  const HuntMission({super.key, required this.onSolved, this.itemId});
+  const HuntMission({super.key, required this.onSolved, this.itemIds});
 
   @override
   State<HuntMission> createState() => _HuntMissionState();
@@ -39,6 +39,7 @@ class _HuntMissionState extends State<HuntMission>
   CameraController? _camera;
   String? _cameraError;
 
+  late final List<HuntItem> _pool = huntPool(widget.itemIds);
   late HuntItem _item;
   int _skipsLeft = _maxSkips;
   _Phase _phase = _Phase.aiming;
@@ -48,8 +49,7 @@ class _HuntMissionState extends State<HuntMission>
   @override
   void initState() {
     super.initState();
-    final id = widget.itemId;
-    _item = (id == null ? null : huntItemById(id)) ?? _randomItem();
+    _item = _randomItem();
     _initCamera();
   }
 
@@ -61,11 +61,12 @@ class _HuntMissionState extends State<HuntMission>
     super.dispose();
   }
 
+  /// Selected items (pool) mein se random item.
   HuntItem _randomItem({String? except}) {
     HuntItem next;
     do {
-      next = huntItems[_random.nextInt(huntItems.length)];
-    } while (next.id == except && huntItems.length > 1);
+      next = _pool[_random.nextInt(_pool.length)];
+    } while (next.id == except && _pool.length > 1);
     return next;
   }
 
@@ -97,7 +98,7 @@ class _HuntMissionState extends State<HuntMission>
 
   /// Dusra item dikhata hai (sirf _maxSkips dafa).
   void _skip() {
-    if (_skipsLeft == 0 || _phase != _Phase.aiming) return;
+    if (_skipsLeft == 0 || _pool.length < 2 || _phase != _Phase.aiming) return;
     setState(() {
       _item = _randomItem(except: _item.id);
       _skipsLeft--;
@@ -171,6 +172,8 @@ class _HuntMissionState extends State<HuntMission>
   @override
   Widget build(BuildContext context) {
     final canScan = _camera != null && _phase == _Phase.aiming;
+    final canSkip =
+        _skipsLeft > 0 && _pool.length > 1 && _phase == _Phase.aiming;
 
     return PopScope(
       canPop: false, // alarm back button se band na ho
@@ -195,9 +198,7 @@ class _HuntMissionState extends State<HuntMission>
                 ),
                 const SizedBox(height: 4),
                 TextButton.icon(
-                  onPressed: (_skipsLeft > 0 && _phase == _Phase.aiming)
-                      ? _skip
-                      : null,
+                  onPressed: canSkip ? _skip : null,
                   icon: const Icon(Icons.skip_next_rounded),
                   label: Text('Item skip karo ($_skipsLeft baqi)'),
                 ),

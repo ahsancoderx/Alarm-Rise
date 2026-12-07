@@ -109,9 +109,9 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
         );
       case AlarmCategory.face:
         return FaceMission(onSolved: _complete);
-      case AlarmCategory.hunt:
+            case AlarmCategory.hunt:
         return HuntMission(
-          itemId: a.huntItemId.isEmpty ? null : a.huntItemId,
+          itemIds: a.huntItemId, // pehle: itemId: a.huntItemId.isEmpty ? null : ...
           onSolved: _complete,
         );
               case AlarmCategory.typing:
