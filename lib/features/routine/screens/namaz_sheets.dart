@@ -4,7 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/services/tone_catalog.dart';
 import '../../../core/utils/prayer_calc.dart';
 import '../../../data/models/alarm_category.dart';
-import '../../alarms/widgets/tone_picker_sheet.dart';
+import '../../alarms/screens/tone_picker_screen.dart';
 import '../../prayer/data/prayer_cities.dart';
 import '../../prayer/models/prayer.dart';
 import '../../prayer/providers/prayer_providers.dart';
@@ -47,6 +47,7 @@ Widget _chips<T>({
     ),
   );
 }
+
 // ---------------- Location ----------------
 
 class _LocationSheet extends ConsumerStatefulWidget {
@@ -275,12 +276,10 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
   }
 
   Future<void> _pickTone() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.background,
-      builder: (_) => TonePickerSheet(selected: _tone),
+    final picked = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => TonePickerScreen(selected: _tone),
+      ),
     );
     if (picked != null) setState(() => _tone = picked);
   }

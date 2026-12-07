@@ -8,10 +8,15 @@ import '../widgets/reference_photo_picker.dart';
 import '../../../data/models/fitness_exercise.dart';
 import '../widgets/workout_picker.dart';
 import '../../../core/services/tone_catalog.dart';
-import '../widgets/tone_picker_sheet.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../missions/hunt/hunt_item_picker.dart';
 import '../../../core/utils/motivation_bank.dart';
+
+// HATAYEIN:
+// import '../widgets/tone_picker_sheet.dart';
+
+// ADD KAREIN:
+import 'tone_picker_screen.dart';
 
 class AlarmEditScreen extends ConsumerStatefulWidget {
   final Alarm? alarm;
@@ -73,12 +78,11 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     if (picked != null) setState(() => _time = picked);
   }
 
-  Future<void> _pickTone() async {
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (_) => TonePickerSheet(selected: _tone),
+    Future<void> _pickTone() async {
+    final picked = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => TonePickerScreen(selected: _tone),
+      ),
     );
     if (picked != null) setState(() => _tone = picked);
   }

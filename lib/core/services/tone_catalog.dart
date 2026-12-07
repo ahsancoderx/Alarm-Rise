@@ -1,83 +1,140 @@
 import 'dart:io';
-import 'package:flutter/services.dart';
+
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-class ToneOption {
-  final String id; // "assets/tones/x.mp3" ya "file:/abs/path"
+/// Ek alarm tone. path = 'assets/tones/x.mp3' ya device file ka poora path.
+class Tone {
+  final String path;
   final String name;
-  const ToneOption(this.id, this.name);
+  final String category;
+  const Tone(this.path, this.name, this.category);
+
+  bool get isDevice => ToneCatalog.isDevicePath(path);
 }
 
 class ToneCatalog {
-  static const customPrefix = 'file:';
-  static const fallbackAsset = 'assets/tones/alarm.mp3';
-  static final _audioExt =
-      RegExp(r'\.(mp3|m4a|aac|wav|ogg|flac)$', caseSensitive: false);
+  ToneCatalog._();
 
-  static bool isCustom(String id) => id.startsWith(customPrefix);
-  static String customPath(String id) => id.substring(customPrefix.length);
+  static const fallbackAsset = 'assets/tones/alarm_1.mp3';
 
-  static String _pretty(String path) {
-    final base = p
+  /// Screen par sections isi tarteeb se dikhenge.
+  /// Jis category mein koi tone na ho, woh screen par nahi dikhti.
+  static const categories = [
+    'Sounds',
+    'Music',
+    'Nature',
+    'Birds',
+    'Rain & Water',
+    'Calm',
+    'Energetic',
+    'Classic',
+    'Islamic',
+    'Funny',
+  ];
+  static const deviceCategory = 'My device';
+
+  static const builtIn = <Tone>[
+    // Sounds
+    Tone('assets/tones/alarm_1.mp3', 'Classic Alarm', 'Sounds'),
+    Tone('assets/tones/alarm_2.mp3', 'Digital Beep', 'Sounds'),
+    Tone('assets/tones/rooster.mp3', 'Rooster', 'Sounds'),
+
+    // Music
+    Tone('assets/tones/music_1.mp3', 'Morning Piano', 'Music'),
+    Tone('assets/tones/music_2.mp3', 'Soft Guitar', 'Music'),
+
+    // Jab file mil jaye to neeche ki lines ka // hata dein:
+
+    // Nature
+    // Tone('assets/tones/forest.mp3', 'Forest', 'Nature'),
+    // Tone('assets/tones/wind.mp3', 'Gentle Wind', 'Nature'),
+
+    // Birds
+    // Tone('assets/tones/birds_1.mp3', 'Morning Birds', 'Birds'),
+    // Tone('assets/tones/sparrow.mp3', 'Sparrow', 'Birds'),
+
+    // Rain & Water
+    // Tone('assets/tones/rain.mp3', 'Light Rain', 'Rain & Water'),
+    // Tone('assets/tones/stream.mp3', 'Stream', 'Rain & Water'),
+
+    // Calm
+    // Tone('assets/tones/calm_1.mp3', 'Peaceful', 'Calm'),
+    // Tone('assets/tones/calm_2.mp3', 'Soft Chimes', 'Calm'),
+
+    // Energetic
+    // Tone('assets/tones/energy_1.mp3', 'Wake Up Beat', 'Energetic'),
+    // Tone('assets/tones/energy_2.mp3', 'Power Up', 'Energetic'),
+
+    // Classic
+    // Tone('assets/tones/bell.mp3', 'Old Bell', 'Classic'),
+    // Tone('assets/tones/ring.mp3', 'Phone Ring', 'Classic'),
+
+    // Islamic
+    // Tone('assets/tones/azan_1.mp3', 'Azan', 'Islamic'),
+    // Tone('assets/tones/nasheed.mp3', 'Nasheed', 'Islamic'),
+
+    // Funny
+    // Tone('assets/tones/funny_1.mp3', 'Silly Horn', 'Funny'),
+    // Tone('assets/tones/funny_2.mp3', 'Cartoon Wake', 'Funny'),
+  ];
+
+  static const _audioExt = {'.mp3', '.m4a', '.wav', '.ogg', '.aac', '.flac'};
+
+  static bool isDevicePath(String path) => !path.startsWith('assets/');
+
+  static String displayName(String path) {
+    for (final t in builtIn) {
+      if (t.path == path) return t.name;
+    }
+    return p
         .basenameWithoutExtension(path)
-        .replaceAll(RegExp(r'[_\-]+'), ' ')
+        .replaceAll(RegExp(r'[_-]+'), ' ')
         .trim();
-    if (base.isEmpty) return 'Tone';
-    return base[0].toUpperCase() + base.substring(1);
   }
 
-  static String displayName(String id) {
-    if (isCustom(id)) return _pretty(customPath(id));
-    if (id.startsWith('assets/')) return _pretty(id);
-    return 'Default tone'; // purane alarms ke naam
+  /// Alarm schedule karte waqt yeh use karo: device file delete ho gayi ho
+  /// to fallback tone bajegi, alarm khamosh nahi hoga.
+  static String resolve(String path) {
+    if (!isDevicePath(path)) return path;
+    return File(path).existsSync() ? path : fallbackAsset;
   }
 
-  /// assets/tones/ ke andar jo bhi audio files hain.
-  static Future<List<ToneOption>> builtIn() async {
-    final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
-    final paths = manifest
-        .listAssets()
-        .where((a) => a.startsWith('assets/tones/') && _audioExt.hasMatch(a))
-        .toList()
-      ..sort();
-    return [for (final a in paths) ToneOption(a, _pretty(a))];
+  static Future<Directory> _dir() async {
+    final base = await getApplicationDocumentsDirectory();
+    final dir = Directory(p.join(base.path, 'tones'));
+    if (!await dir.exists()) await dir.create(recursive: true);
+    return dir;
   }
 
-  /// User ki apni import ki hui tones.
-  static Future<List<ToneOption>> customTones() async {
-    final docs = await getApplicationDocumentsDirectory();
-    final root = Directory(p.join(docs.path, 'alarm_tones'));
-    if (!await root.exists()) return [];
-    final out = <ToneOption>[];
-    await for (final e in root.list(recursive: true)) {
-      if (e is File && _audioExt.hasMatch(e.path)) {
-        out.add(ToneOption('$customPrefix${e.path}', _pretty(e.path)));
-      }
-    }
-    out.sort((a, b) => a.name.compareTo(b.name));
-    return out;
+  /// App ke andar copy ki hui device tones.
+  static Future<List<Tone>> deviceTones() async {
+    final dir = await _dir();
+    final files = await dir
+        .list()
+        .where((e) =>
+            e is File && _audioExt.contains(p.extension(e.path).toLowerCase()))
+        .toList();
+    files.sort((a, b) => a.path.compareTo(b.path));
+    return [
+      for (final f in files) Tone(f.path, displayName(f.path), deviceCategory),
+    ];
   }
 
-  /// Gallery/phone se chuni hui file ko app ke folder mein copy karta hai,
-  /// taake baad mein permission ya path ka masla na ho.
-  static Future<String> importFile(String sourcePath, String name) async {
-    final docs = await getApplicationDocumentsDirectory();
-    final dir = Directory(p.join(
-        docs.path, 'alarm_tones', DateTime.now().millisecondsSinceEpoch.toString()));
-    await dir.create(recursive: true);
-    final dest = p.join(dir.path, name);
+  /// Picker ki file ko app ki apni directory mein copy karta hai
+  /// (picker ki cache file baad mein delete ho jati hai).
+  static Future<String> importFile(String sourcePath) async {
+    final dir = await _dir();
+    final safe =
+        p.basename(sourcePath).replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
+    final dest = p.join(dir.path, safe);
     await File(sourcePath).copy(dest);
-    return '$customPrefix$dest';
+    return dest;
   }
 
-  /// Alarm package ko dene wala asli path. File gum ho to default tone.
-  static Future<String> resolve(String id) async {
-    if (isCustom(id)) {
-      final path = customPath(id);
-      return await File(path).exists() ? path : fallbackAsset;
-    }
-    if (id.startsWith('assets/')) return id;
-    return fallbackAsset;
+  /// App ki copy ki hui device tone delete karta hai.
+  static Future<void> deleteDevice(String path) async {
+    final f = File(path);
+    if (await f.exists()) await f.delete();
   }
 }
