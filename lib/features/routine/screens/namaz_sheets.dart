@@ -259,7 +259,7 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
     _hour = a.customHour;
     _minute = a.customMinute;
     _cat = a.category;
-    _tone = a.tone ?? ToneCatalog.fallbackAsset;
+    _tone = a.tone ?? ToneCatalog.azanFor(fajr: widget.prayer == Prayer.fajr);
   }
 
   Future<void> _pickTime() async {
@@ -330,7 +330,7 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
               const SizedBox(height: 8),
               _chips<bool>(
                 items: const [false, true],
-                label: (c) => c ? 'My own time' : 'Before azan',
+                label: (c) => c ? 'My masjid time' : 'Auto (calculated)',
                 selected: (c) => _custom == c,
                 onTap: (c) => setState(() => _custom = c),
               ),
@@ -367,6 +367,12 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
                   selected: (m) => _cat == m.name,
                   onTap: (m) => setState(() => _cat = m.name),
                 ),
+                const SizedBox(height: 4),
+                const Text(
+                  'With a mission, the azan keeps playing until you finish it.',
+                  style: TextStyle(
+                      color: AppColors.textSecondary, fontSize: 12),
+                ),
               ],
               const SizedBox(height: 14),
               const Text('Tone',
@@ -390,6 +396,12 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
                     ? 'Set your location first.'
                     : 'Next alarm: ${next.day == now.day ? 'Today' : 'Tomorrow'} ${fmtClock(next)}',
                 style: const TextStyle(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Repeats every day. Azan plays once and the alarm ends by itself. '
+                'You can also stop it anytime.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
             ],
             const SizedBox(height: 16),

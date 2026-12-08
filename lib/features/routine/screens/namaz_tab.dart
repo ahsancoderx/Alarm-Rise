@@ -87,7 +87,7 @@ class NamazTab extends ConsumerWidget {
                 const Icon(Icons.location_on_rounded, color: AppColors.orange),
             title: Text(cfg.locationName,
                 style: const TextStyle(fontWeight: FontWeight.w700)),
-                        subtitle: Text('${cfg.method.label}  •  ${cfg.madhab.label}',
+            subtitle: Text('${cfg.method.label}  •  ${cfg.madhab.label}',
                 style: const TextStyle(fontSize: 12)),
             trailing: IconButton(
               icon: const Icon(Icons.tune_rounded),
@@ -120,10 +120,20 @@ class NamazTab extends ConsumerWidget {
               final alarmOn = ac.on &&
                   alarms.any((x) => x.id == ac.alarmId && x.enabled);
 
+              final alarmText = alarmOn
+                  ? (ac.custom
+                      ? 'Daily alarm at ${fmtClock(DateTime(2000, 1, 1, ac.customHour, ac.customMinute))}'
+                      : (ac.offset == 0
+                          ? 'Daily alarm at azan'
+                          : 'Daily alarm ${ac.offset} min before'))
+                  : null;
+
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  contentPadding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                  contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                  // Card par tap: alarm ki settings (waqt, tone, mission)
+                  onTap: () => showAlarmSheet(context, p),
                   leading: GestureDetector(
                     onTap: () =>
                         _toggle(context, ref, p, time, now, isDone, today),
@@ -148,31 +158,36 @@ class NamazTab extends ConsumerWidget {
                   ),
                   title: Row(
                     children: [
-                      Text(p.title,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 16)),
+                      Flexible(
+                        child: Text(p.title,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 16)),
+                      ),
                       const SizedBox(width: 8),
                       Text(p.arabic,
                           style: const TextStyle(
                               color: AppColors.textSecondary, fontSize: 14)),
-                      if (isNext) ...[
-                        const SizedBox(width: 8),
-                        const Text('NEXT',
-                            style: TextStyle(
-                                color: AppColors.orange,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w800)),
-                      ],
                     ],
                   ),
-                 subtitle: alarmOn
-                      ? Text(
-                          ac.custom
-                              ? 'Alarm at ${fmtClock(DateTime(2000, 1, 1, ac.customHour, ac.customMinute))}'
-                              : (ac.offset == 0
-                                  ? 'Alarm at azan'
-                                  : 'Alarm ${ac.offset} min before'),
-                          style: const TextStyle(fontSize: 12))
+                  subtitle: (isNext || alarmText != null)
+                      ? Text.rich(
+                          TextSpan(
+                            children: [
+                              if (isNext)
+                                const TextSpan(
+                                  text: 'NEXT',
+                                  style: TextStyle(
+                                      color: AppColors.orange,
+                                      fontWeight: FontWeight.w800),
+                                ),
+                              if (isNext && alarmText != null)
+                                const TextSpan(text: '  •  '),
+                              if (alarmText != null) TextSpan(text: alarmText),
+                            ],
+                          ),
+                          style: const TextStyle(fontSize: 12),
+                        )
                       : null,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -184,15 +199,21 @@ class NamazTab extends ConsumerWidget {
                               color: isNext
                                   ? AppColors.orange
                                   : context.ink)),
-                      IconButton(
-                        icon: Icon(
-                            alarmOn
-                                ? Icons.alarm_on_rounded
-                                : Icons.alarm_add_rounded,
-                            color: alarmOn
-                                ? AppColors.orange
-                                : AppColors.textSecondary),
-                        onPressed: () => showAlarmSheet(context, p),
+                      const SizedBox(width: 4),
+                      // Seedha on/off. Pehli dafa settings sheet khulti hai.
+                      Switch(
+                        value: alarmOn,
+                        materialTapTargetSize:
+                            MaterialTapTargetSize.shrinkWrap,
+                        onChanged: (v) {
+                          if (ac.alarmId == null) {
+                            showAlarmSheet(context, p);
+                            return;
+                          }
+                          ref
+                              .read(prayerServiceProvider)
+                              .setAlarmOn(p, v);
+                        },
                       ),
                     ],
                   ),

@@ -56,7 +56,25 @@ class PrayerService {
     await refreshAll(force: true);
   }
 
-  /// Bell dabane par: alarm on/off, waqt (azan se pehle ya apna), mission, tone.
+  /// Namaz tab ka seedha on/off switch (settings pehle se save hoti hain).
+  Future<void> setAlarmOn(Prayer p, bool on) async {
+    final cfg = await _config();
+    await _db.setSetting('alarm.${p.name}.on', on ? '1' : '0');
+
+    if (!on) {
+      final id = cfg.alarm(p).alarmId;
+      if (id != null) {
+        await _db.setEnabled(id, false);
+        try {
+          await plugin.Alarm.stop(id);
+        } catch (_) {}
+      }
+      return;
+    }
+    await _syncAlarm(p, force: true);
+  }
+
+  /// Bell/sheet se: alarm on/off, waqt (azan ka ya apna), mission, tone.
   Future<void> saveAlarm(
     Prayer p, {
     required bool on,
@@ -93,14 +111,14 @@ class PrayerService {
     await _syncAlarm(p, force: true);
   }
 
-  /// Sab on prayer alarms ka agla waqt dobara lagata hai.
+  /// Sab on prayer alarms ka waqt dobara lagata hai.
   Future<void> refreshAll({bool force = false}) async {
     for (final p in Prayer.values) {
       await _syncAlarm(p, force: force);
     }
   }
 
-  /// Alarm band hone ke baad: agla waqt lagao. True = ye prayer alarm tha.
+  /// Alarm band hone ke baad: agle din ka waqt lagao. True = ye prayer alarm tha.
   Future<bool> refreshAlarm(int alarmId) async {
     final cfg = await _config();
     for (final p in Prayer.values) {
@@ -122,9 +140,9 @@ class PrayerService {
     final next = cfg.nextAlarmTime(p, now);
     if (next == null) return; // azan mode mein location set nahi
 
-    // Azan mode: sirf usi hafte ke din par lagao (roz ka waqt thora badalta
-    // hai). Apna waqt: fix hai, isliye har din.
-    final days = a.custom ? _everyDay : '${next.weekday}';
+    // Roz chalne ke liye har din (app khule ya na khule). Azan ka waqt roz
+    // thora badalta hai, wo app khulne ya alarm bajne par theek ho jata hai.
+    const days = _everyDay;
     final row = a.alarmId == null ? null : await _db.getAlarm(a.alarmId!);
 
     if (!force) {
@@ -145,22 +163,23 @@ class PrayerService {
       }
     }
 
+    final azan = ToneCatalog.azanFor(fajr: p == Prayer.fajr);
+
     int id;
     if (row == null) {
       id = await _db.insertAlarmRow(AlarmsTableCompanion.insert(
         hour: next.hour,
         minute: next.minute,
         category: a.category,
-        tone: a.tone ?? ToneCatalog.fallbackAsset,
-        days: Value(days),
+        tone: a.tone ?? azan,
+        days: const Value(days),
         label: Value(p.title),
       ));
       await _db.setSetting('alarm.${p.name}.id', '$id');
     } else {
       id = row.id;
-      // Pehle 'default' naam ki ghalat tone lagi thi to usay asli tone se badlo.
-      final tone =
-          a.tone ?? (row.tone == 'default' ? ToneCatalog.fallbackAsset : null);
+      // Pehle 'default' naam ki ghalat tone lagi thi to usay azan se badlo.
+      final tone = a.tone ?? (row.tone == 'default' ? azan : null);
       await _db.updateAlarmTime(id, next.hour, next.minute, days,
           category: a.category, tone: tone);
     }

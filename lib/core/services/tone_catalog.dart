@@ -1,3 +1,4 @@
+
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -8,6 +9,7 @@ class Tone {
   final String path;
   final String name;
   final String category;
+
   const Tone(this.path, this.name, this.category);
 
   bool get isDevice => ToneCatalog.isDevicePath(path);
@@ -32,6 +34,7 @@ class ToneCatalog {
     'Islamic',
     'Funny',
   ];
+
   static const deviceCategory = 'My device';
 
   static const builtIn = <Tone>[
@@ -43,8 +46,6 @@ class ToneCatalog {
     // Music
     Tone('assets/tones/music_1.mp3', 'Morning Piano', 'Music'),
     Tone('assets/tones/music_2.mp3', 'Soft Guitar', 'Music'),
-
-    // Jab file mil jaye to neeche ki lines ka // hata dein:
 
     // Nature
     // Tone('assets/tones/forest.mp3', 'Forest', 'Nature'),
@@ -79,62 +80,117 @@ class ToneCatalog {
     // Tone('assets/tones/funny_2.mp3', 'Cartoon Wake', 'Funny'),
   ];
 
-  static const _audioExt = {'.mp3', '.m4a', '.wav', '.ogg', '.aac', '.flac'};
+  static const _audioExt = {
+    '.mp3',
+    '.m4a',
+    '.wav',
+    '.ogg',
+    '.aac',
+    '.flac',
+  };
 
-  static bool isDevicePath(String path) => !path.startsWith('assets/');
+  /// Check whether tone is stored on device.
+  static bool isDevicePath(String path) {
+    return !path.startsWith('assets/');
+  }
 
+  /// Check whether selected tone is Azan.
+  static bool isAzan(String path) {
+    final name = displayName(path).toLowerCase();
+
+    return name.contains('azan') || name.contains('adhan');
+  }
+
+  /// Returns the Azan tone path for a prayer.
+  /// Currently Fajr and other prayers use the same Azan file.
+  static String azanFor({required bool fajr}) {
+    if (fajr) {
+      return 'assets/tones/azan_1.mp3';
+    }
+
+    return 'assets/tones/azan_1.mp3';
+  }
+
+  /// Tone ka display name return karta hai.
   static String displayName(String path) {
     for (final t in builtIn) {
       if (t.path == path) return t.name;
     }
+
     return p
         .basenameWithoutExtension(path)
         .replaceAll(RegExp(r'[_-]+'), ' ')
         .trim();
   }
 
-  /// Alarm schedule karte waqt yeh use karo: device file delete ho gayi ho
-  /// to fallback tone bajegi, alarm khamosh nahi hoga.
+  /// Alarm schedule karte waqt use hota hai.
+  /// Device file delete ho gayi ho to fallback tone bajegi.
   static String resolve(String path) {
     if (!isDevicePath(path)) return path;
+
     return File(path).existsSync() ? path : fallbackAsset;
   }
 
   static Future<Directory> _dir() async {
     final base = await getApplicationDocumentsDirectory();
+
     final dir = Directory(p.join(base.path, 'tones'));
-    if (!await dir.exists()) await dir.create(recursive: true);
+
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+
     return dir;
   }
 
   /// App ke andar copy ki hui device tones.
   static Future<List<Tone>> deviceTones() async {
     final dir = await _dir();
+
     final files = await dir
         .list()
-        .where((e) =>
-            e is File && _audioExt.contains(p.extension(e.path).toLowerCase()))
+        .where(
+          (e) =>
+              e is File &&
+              _audioExt.contains(
+                p.extension(e.path).toLowerCase(),
+              ),
+        )
         .toList();
+
     files.sort((a, b) => a.path.compareTo(b.path));
+
     return [
-      for (final f in files) Tone(f.path, displayName(f.path), deviceCategory),
+      for (final f in files)
+        Tone(
+          f.path,
+          displayName(f.path),
+          deviceCategory,
+        ),
     ];
   }
 
-  /// Picker ki file ko app ki apni directory mein copy karta hai
-  /// (picker ki cache file baad mein delete ho jati hai).
+  /// Picker ki file ko app ki apni directory mein copy karta hai.
   static Future<String> importFile(String sourcePath) async {
     final dir = await _dir();
-    final safe =
-        p.basename(sourcePath).replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
+
+    final safe = p
+        .basename(sourcePath)
+        .replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
+
     final dest = p.join(dir.path, safe);
+
     await File(sourcePath).copy(dest);
+
     return dest;
   }
 
   /// App ki copy ki hui device tone delete karta hai.
   static Future<void> deleteDevice(String path) async {
     final f = File(path);
-    if (await f.exists()) await f.delete();
+
+    if (await f.exists()) {
+      await f.delete();
+    }
   }
 }

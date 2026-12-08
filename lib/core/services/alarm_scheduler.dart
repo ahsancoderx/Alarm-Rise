@@ -1,18 +1,28 @@
+
 import 'package:alarm/alarm.dart' as plugin;
 import '../../data/models/alarm.dart';
 import 'tone_catalog.dart';
-
+import '../../data/models/alarm_category.dart';
 class AlarmScheduler {
   static Future<void> init() => plugin.Alarm.init();
 
   /// Agla waqt jab ye alarm bajna chahiye (system time se).
   static DateTime? nextOccurrence(Alarm a, [DateTime? from]) {
     final now = from ?? DateTime.now();
+
     for (var i = 0; i <= 7; i++) {
-      final c = DateTime(now.year, now.month, now.day + i, a.hour, a.minute);
+      final c = DateTime(
+        now.year,
+        now.month,
+        now.day + i,
+        a.hour,
+        a.minute,
+      );
+
       if (!c.isAfter(now)) continue;
       if (a.days.isEmpty || a.days.contains(c.weekday)) return c;
     }
+
     return null;
   }
 
@@ -28,24 +38,36 @@ class AlarmScheduler {
         id: a.id,
         dateTime: when,
         assetAudioPath: audio,
-        loopAudio: true,
+
+        // Azan simple alarm: audio once; other alarms: loop.
+        loopAudio: !(
+          ToneCatalog.isAzan(a.tone) &&
+          a.category == AlarmCategory.simple
+        ),
+
         vibrate: a.vibrate,
         androidFullScreenIntent: true,
-        // App recents se swipe karne par bhi alarm chalta rahe
+
+        // App recents se swipe karne par bhi alarm chalta rahe.
         androidStopAlarmOnTermination: false,
-        // "App band hui" wali warning ab zaroori nahi
+
+        // App band hone wali warning notification zaroori nahi.
         warningNotificationOnKill: false,
-        // false: user mute kar sake, aur hamari mute button kaam kare
+
+        // User mute kar sake.
         volumeSettings: plugin.VolumeSettings.fixed(
           volume: 1.0,
           volumeEnforced: false,
         ),
+
         notificationSettings: plugin.NotificationSettings(
           title: title,
           body: 'Complete your mission to stop the alarm.',
-          // Swipe karne par alarm band nahi hoga, notification wapas aa jayegi
+
+          // Notification swipe karne par alarm band nahi hoga.
           androidStopAlarmOnDismiss: false,
-          // Notification mein Stop button nahi
+
+          // Notification mein Stop button nahi.
         ),
       ),
     );
@@ -53,13 +75,18 @@ class AlarmScheduler {
 
   /// Database ke mutabiq saare alarms schedule/cancel karta hai.
   static Future<void> syncAll(List<Alarm> alarms) async {
-    final active = {for (final a in alarms) if (a.enabled) a.id: a};
+    final active = {
+      for (final a in alarms)
+        if (a.enabled) a.id: a,
+    };
 
     for (final s in await plugin.Alarm.getAlarms()) {
-      if (!active.containsKey(s.id) && !await plugin.Alarm.isRinging(s.id)) {
+      if (!active.containsKey(s.id) &&
+          !await plugin.Alarm.isRinging(s.id)) {
         await plugin.Alarm.stop(s.id);
       }
     }
+
     for (final a in active.values) {
       if (await plugin.Alarm.isRinging(a.id)) continue;
       await schedule(a);

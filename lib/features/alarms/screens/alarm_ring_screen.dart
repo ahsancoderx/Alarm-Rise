@@ -15,10 +15,14 @@ import '../../missions/hunt/hunt_mission.dart';
 import '../../missions/math_mission.dart';
 import '../../missions/photo_mission.dart';
 import '../providers/alarms_provider.dart';
+import '../../prayer/models/prayer.dart';
+import '../../prayer/models/prayer_config.dart';
+import '../../prayer/providers/prayer_providers.dart';
 import '../../rewards/providers/rewards_providers.dart';
 import '../../rewards/services/rewards_service.dart';
 import '../../../core/utils/motivation_bank.dart';
 import '../../missions/typing/typing_mission.dart';
+import '../widgets/azan_dismiss.dart';
 
 class AlarmRingScreen extends ConsumerStatefulWidget {
   final int alarmId;
@@ -30,6 +34,7 @@ class AlarmRingScreen extends ConsumerStatefulWidget {
 
 class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
   Alarm? _alarm;
+  Prayer? _prayer; // null = namaz alarm nahi
   bool _muted = false;
 
   @override
@@ -39,13 +44,20 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
   }
 
   Future<void> _load() async {
-    final row = await ref.read(databaseProvider).getAlarm(widget.alarmId);
+    final db = ref.read(databaseProvider);
+    final row = await db.getAlarm(widget.alarmId);
     if (!mounted) return;
     if (row == null) {
       await plugin.Alarm.stop(widget.alarmId);
       appRouter.go('/home');
       return;
     }
+    // Settings seedha DB se: alarm se cold start ho to provider ready nahi hota.
+    final cfg = PrayerConfig(await db.getSettings());
+    _prayer = Prayer.values
+        .where((p) => cfg.alarm(p).alarmId == widget.alarmId)
+        .firstOrNull;
+    if (!mounted) return;
     setState(() => _alarm = alarmFromRow(row));
   }
 
@@ -55,22 +67,36 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
     if (ok && mounted) setState(() => _muted = next);
   }
 
-  Future<void> _complete() async {
+  /// reward=false: namaz alarm (namaz ka XP tick se milta hai).
+  Future<void> _complete({bool reward = true}) async {
     final a = _alarm!;
     await plugin.Alarm.stop(a.id); // package purani volume khud wapas kar deta hai
-    if (a.days.isEmpty) {
-      await ref.read(databaseProvider).setEnabled(a.id, false);
-    } else {
-      await AlarmScheduler.schedule(a);
+
+    // Namaz alarm ho to agle din ka waqt lagao, warna purana tareeqa.
+    var handled = false;
+    try {
+      handled = await ref.read(prayerServiceProvider).refreshAlarm(a.id);
+    } catch (_) {}
+    if (!handled) {
+      if (a.days.isEmpty) {
+        await ref.read(databaseProvider).setEnabled(a.id, false);
+      } else {
+        await AlarmScheduler.schedule(a);
+      }
     }
 
-    AwardResult? reward;
+    if (!reward) {
+      appRouter.go('/home');
+      return;
+    }
+
+    AwardResult? award;
     try {
-      reward = await ref.read(rewardsServiceProvider).awardAlarm(a);
+      award = await ref.read(rewardsServiceProvider).awardAlarm(a);
     } catch (_) {
       // XP ka masla alarm band hone se na rokay
     }
-    appRouter.go('/done', extra: reward);
+    appRouter.go('/done', extra: award);
   }
 
   /// Camera wale missions mein header chhota rakhte hain.
@@ -79,9 +105,19 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       a.category == AlarmCategory.face ||
       a.category == AlarmCategory.sky ||
       a.category == AlarmCategory.room ||
-      a.category == AlarmCategory.hunt || a.category == AlarmCategory.typing;
+      a.category == AlarmCategory.hunt ||
+      a.category == AlarmCategory.typing;
 
   Widget _buildMission(Alarm a) {
+    // Namaz alarm + koi mission nahi = azan screen
+    if (_prayer != null && a.category == AlarmCategory.simple) {
+      return AzanDismiss(
+        title: _prayer!.title,
+        tone: a.tone,
+        onDone: () => _complete(reward: false),
+      );
+    }
+
     switch (a.category) {
       case AlarmCategory.math:
         return MathMission(onSolved: _complete);
@@ -109,12 +145,12 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
         );
       case AlarmCategory.face:
         return FaceMission(onSolved: _complete);
-            case AlarmCategory.hunt:
+      case AlarmCategory.hunt:
         return HuntMission(
-          itemIds: a.huntItemId, // pehle: itemId: a.huntItemId.isEmpty ? null : ...
+          itemIds: a.huntItemId,
           onSolved: _complete,
         );
-              case AlarmCategory.typing:
+      case AlarmCategory.typing:
         return TypingMission(
           hour: a.hour,
           lines: typingLines(a.reps),
