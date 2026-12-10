@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/utils/rewards_logic.dart';
 import '../logic/dashboard_logic.dart';
@@ -401,6 +402,96 @@ class PeriodSelector extends StatelessWidget {
   }
 }
 
+/// Section tab ka data (label, icon, color).
+class TabItem {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const TabItem(this.label, this.icon, this.color);
+}
+
+/// Scrollable chips: selected chip color se bharta hai aur label khulta hai.
+class SectionTabs extends StatelessWidget {
+  final List<TabItem> items;
+  final int selected;
+  final ValueChanged<int> onChanged;
+  const SectionTabs({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 46,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, i) {
+          final it = items[i];
+          final sel = i == selected;
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              if (!sel) HapticFeedback.selectionClick();
+              onChanged(i);
+            },
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 280),
+              curve: Curves.easeOutCubic,
+              padding: EdgeInsets.symmetric(horizontal: sel ? 16 : 13),
+              decoration: BoxDecoration(
+                color: sel ? it.color : AppColors.card,
+                borderRadius: BorderRadius.circular(23),
+                border: Border.all(color: sel ? it.color : AppColors.border),
+                boxShadow: sel
+                    ? [
+                        BoxShadow(
+                          color: it.color.withValues(alpha: 0.35),
+                          blurRadius: 14,
+                          offset: const Offset(0, 6),
+                        ),
+                      ]
+                    : const [],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AnimatedScale(
+                    scale: sel ? 1.1 : 1,
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutBack,
+                    child: Icon(it.icon,
+                        size: 20, color: sel ? Colors.white : it.color),
+                  ),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeOutCubic,
+                    child: sel
+                        ? Padding(
+                            padding: const EdgeInsets.only(left: 7),
+                            child: Text(it.label,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700)),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 /// Din ba din XP ke bars (neeche se uthte hain, tap par select).
 class BarChart extends StatelessWidget {
   final List<DayPoint> points;
@@ -554,7 +645,9 @@ class CalendarHeat extends StatelessWidget {
             margin: const EdgeInsets.all(2.5),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: future ? AppColors.card.withValues(alpha: 0.5) : colors[level],
+              color: future
+                  ? AppColors.card.withValues(alpha: 0.5)
+                  : colors[level],
               borderRadius: BorderRadius.circular(10),
               border: isToday
                   ? Border.all(color: AppColors.navy, width: 1.6)
