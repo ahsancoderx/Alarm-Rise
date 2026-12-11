@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../data/models/fitness_exercise.dart';
 import '../../alarms/widgets/workout_picker.dart';
+import '../../premium/premium_providers.dart';
+import '../../premium/premium_screen.dart';
+import '../../premium/premium_widgets.dart';
 import '../../rewards/providers/rewards_providers.dart';
 import 'quick_workout_screen.dart';
 
@@ -17,9 +20,22 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
   FitnessExercise _exercise = FitnessExercise.squats;
   int _reps = FitnessExercise.squats.defaultReps;
 
+  void _start(bool premium) {
+    if (!premium) {
+      openPremium(context);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => QuickWorkoutScreen(exercise: _exercise, reps: _reps),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(statsProvider);
+    final premium = ref.watch(isPremiumProvider);
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -53,8 +69,16 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
           ),
         ),
         const SizedBox(height: 20),
-        const Text('Quick workout',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        Row(
+          children: [
+            const Text('Quick workout',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            if (!premium) ...[
+              const SizedBox(width: 8),
+              const PremiumBadge(),
+            ],
+          ],
+        ),
         const SizedBox(height: 10),
         WorkoutPicker(
           exercise: _exercise,
@@ -69,16 +93,13 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
         SizedBox(
           height: 56,
           child: FilledButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    QuickWorkoutScreen(exercise: _exercise, reps: _reps),
-              ),
+            onPressed: () => _start(premium),
+            icon: Icon(premium ? Icons.play_arrow_rounded : Icons.lock_rounded),
+            label: Text(
+              premium ? 'Start ${_exercise.title}' : 'Unlock Quick Workout',
+              style:
+                  const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: Text('Start ${_exercise.title}',
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           ),
         ),
       ],

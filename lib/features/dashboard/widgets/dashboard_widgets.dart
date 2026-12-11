@@ -332,11 +332,19 @@ class LabeledBar extends StatelessWidget {
 }
 
 /// Day / Week / Month ka sliding selector.
+/// Day / Week / Month ka sliding selector (locked period par lock icon).
 class PeriodSelector extends StatelessWidget {
   final DashPeriod value;
   final ValueChanged<DashPeriod> onChanged;
-  const PeriodSelector(
-      {super.key, required this.value, required this.onChanged});
+  final Set<DashPeriod> locked;
+  final VoidCallback? onLockedTap;
+  const PeriodSelector({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    this.locked = const {},
+    this.onLockedTap,
+  });
 
   static const _labels = {
     DashPeriod.day: 'Day',
@@ -378,7 +386,14 @@ class PeriodSelector extends StatelessWidget {
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => onChanged(p),
+                    onTap: () {
+                      if (locked.contains(p)) {
+                        HapticFeedback.lightImpact();
+                        onLockedTap?.call();
+                        return;
+                      }
+                      onChanged(p);
+                    },
                     child: Center(
                       child: AnimatedDefaultTextStyle(
                         duration: const Duration(milliseconds: 200),
@@ -389,7 +404,17 @@ class PeriodSelector extends StatelessWidget {
                               ? Colors.white
                               : AppColors.textSecondary,
                         ),
-                        child: Text(_labels[p]!),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_labels[p]!),
+                            if (locked.contains(p)) ...[
+                              const SizedBox(width: 4),
+                              const Icon(Icons.lock_rounded,
+                                  size: 12, color: AppColors.gold),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -402,12 +427,13 @@ class PeriodSelector extends StatelessWidget {
   }
 }
 
-/// Section tab ka data (label, icon, color).
+/// Section tab ka data (label, icon, color, pro).
 class TabItem {
   final String label;
   final IconData icon;
   final Color color;
-  const TabItem(this.label, this.icon, this.color);
+  final bool pro;
+  const TabItem(this.label, this.icon, this.color, {this.pro = false});
 }
 
 /// Scrollable chips: selected chip color se bharta hai aur label khulta hai.
@@ -461,12 +487,31 @@ class SectionTabs extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AnimatedScale(
-                    scale: sel ? 1.1 : 1,
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutBack,
-                    child: Icon(it.icon,
-                        size: 20, color: sel ? Colors.white : it.color),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      AnimatedScale(
+                        scale: sel ? 1.1 : 1,
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutBack,
+                        child: Icon(it.icon,
+                            size: 20, color: sel ? Colors.white : it.color),
+                      ),
+                      if (it.pro)
+                        Positioned(
+                          right: -6,
+                          top: -6,
+                          child: Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: const BoxDecoration(
+                              color: AppColors.gold,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(Icons.lock_rounded,
+                                size: 8, color: Colors.white),
+                          ),
+                        ),
+                    ],
                   ),
                   AnimatedSize(
                     duration: const Duration(milliseconds: 280),
@@ -491,7 +536,6 @@ class SectionTabs extends StatelessWidget {
     );
   }
 }
-
 /// Din ba din XP ke bars (neeche se uthte hain, tap par select).
 class BarChart extends StatelessWidget {
   final List<DayPoint> points;

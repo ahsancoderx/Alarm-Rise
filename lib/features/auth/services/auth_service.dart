@@ -88,6 +88,14 @@ class AuthService {
         return 'Too many attempts. Please try again later.';
       case 'requires-recent-login':
         return 'For security, please sign in again and retry.';
+        case 'user-disabled':
+        return 'This account has been disabled.';
+      case 'operation-not-allowed':
+        return 'This sign-in method is not enabled yet.';
+      case 'account-exists-with-different-credential':
+        return 'An account already exists with this email. Try another sign-in method.';
+      case 'google-failed':
+        return 'Google sign-in failed. Please try again.';
       default:
         return e.message ?? 'Something went wrong. Try again.';
     }

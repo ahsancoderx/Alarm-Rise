@@ -7,7 +7,12 @@ import '../../data/database/database_provider.dart';
 
 const premiumMonthlyId = 'risequest_premium_monthly';
 const premiumYearlyId = 'risequest_premium_yearly';
-const _productIds = {premiumMonthlyId, premiumYearlyId};
+const premiumLifetimeId = 'risequest_premium_lifetime';
+const premiumPlanOrder = [premiumMonthlyId, premiumYearlyId, premiumLifetimeId];
+const _productIds = {premiumMonthlyId, premiumYearlyId, premiumLifetimeId};
+
+/// Free plan mein itne alarms.
+const freeAlarmLimit = 3;
 
 final settingsMapProvider = StreamProvider<Map<String, String>>(
   (ref) => ref.watch(databaseProvider).watchSettings(),
@@ -15,6 +20,10 @@ final settingsMapProvider = StreamProvider<Map<String, String>>(
 
 final isPremiumProvider = Provider<bool>(
   (ref) => ref.watch(settingsMapProvider).value?['is_premium'] == '1',
+);
+
+final premiumPlanProvider = Provider<String?>(
+  (ref) => ref.watch(settingsMapProvider).value?['premium_plan'],
 );
 
 class PurchaseState {
@@ -77,7 +86,9 @@ class PurchaseController extends Notifier<PurchaseState> {
       }
       final res = await _iap.queryProductDetails(_productIds);
       final list = res.productDetails.toList()
-        ..sort((a, b) => a.rawPrice.compareTo(b.rawPrice));
+        ..sort((a, b) => premiumPlanOrder
+            .indexOf(a.id)
+            .compareTo(premiumPlanOrder.indexOf(b.id)));
       state = state.copyWith(
           loading: false, storeAvailable: true, products: list);
     } catch (_) {
@@ -98,7 +109,12 @@ class PurchaseController extends Notifier<PurchaseState> {
         case PurchaseStatus.purchased:
         case PurchaseStatus.restored:
           if (_productIds.contains(p.productID)) {
-            await ref.read(databaseProvider).setSetting('is_premium', '1');
+            final db = ref.read(databaseProvider);
+            final current = (await db.getSettings())['premium_plan'];
+            await db.setSetting('is_premium', '1');
+            if (current != premiumLifetimeId) {
+              await db.setSetting('premium_plan', p.productID);
+            }
             state = state.copyWith(
                 busy: false, message: 'Premium unlocked. Thank you!');
           }
@@ -110,7 +126,7 @@ class PurchaseController extends Notifier<PurchaseState> {
   Future<void> buy(ProductDetails product) async {
     state = state.copyWith(busy: true);
     try {
-      // Subscriptions bhi isi se kharidi jati hain
+      // Subscriptions aur lifetime, dono isi se kharidi jati hain
       final started = await _iap.buyNonConsumable(
         purchaseParam: PurchaseParam(productDetails: product),
       );
@@ -127,7 +143,7 @@ class PurchaseController extends Notifier<PurchaseState> {
       await _iap.restorePurchases();
       state = state.copyWith(
           busy: false,
-          message: 'If you have an active subscription it will unlock shortly.');
+          message: 'If you have an active purchase it will unlock shortly.');
     } catch (_) {
       state = state.copyWith(busy: false, message: 'Restore failed.');
     }

@@ -8,6 +8,10 @@ import '../../../data/database/app_database.dart';
 import '../../../data/database/database_provider.dart';
 import '../../../data/models/alarm_category.dart';
 
+import '../../premium/cloud_sync.dart';
+import '../../premium/premium_providers.dart';
+import '../../premium/premium_screen.dart';
+import '../../premium/premium_widgets.dart';
 import '../../rewards/providers/rewards_providers.dart';
 import '../../routine/providers/habit_providers.dart';
 import '../../routine/widgets/habit_icons.dart';
@@ -15,6 +19,7 @@ import '../../routine/widgets/habit_icons.dart';
 import '../demo_data.dart';
 import '../logic/dashboard_logic.dart';
 import '../providers/dashboard_providers.dart';
+import '../widgets/dashboard_guide.dart';
 import '../widgets/dashboard_widgets.dart';
 
 const _green = Color(0xFF16A34A);
@@ -27,6 +32,9 @@ const _tabDefs = <String, TabItem>{
       TabItem('Fitness', Icons.fitness_center_rounded, Color(0xFFEF4444)),
   'prayers': TabItem('Prayers', Icons.mosque_rounded, _green),
 };
+
+/// Ye tabs sirf premium ke liye hain.
+const _proTabs = {'habits', 'fitness', 'prayers'};
 
 String _fmtMinutes(num m) {
   final total = m.round();
@@ -58,16 +66,53 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   int? _selected;
   int _tab = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeGuide());
+  }
+
+  Future<void> _maybeGuide() async {
+    final db = ref.read(databaseProvider);
+    final s = await db.getSettings();
+    if (!mounted || s['dash_guide_seen'] == '1') return;
+    await db.setSetting('dash_guide_seen', '1');
+    if (mounted) _showGuide();
+  }
+
+  void _showGuide() =>
+      showDashboardGuide(context, onPremium: () => openPremium(context));
+
   void _setPeriod(DashPeriod p) => setState(() {
         _period = p;
         _anchor = null;
         _selected = null;
       });
 
-  void _shift(DateTime anchor, int dir) => setState(() {
-        _anchor = shiftAnchor(_period, anchor, dir);
+  void _shift(DateTime anchor, int dir, DashPeriod period) => setState(() {
+        _anchor = shiftAnchor(period, anchor, dir);
         _selected = null;
       });
+
+  Future<void> _cloudTap(bool premium) async {
+    if (!premium) {
+      openPremium(context);
+      return;
+    }
+    await ref.read(cloudSyncProvider.notifier).sync(full: true);
+    if (!mounted) return;
+    final msg = switch (ref.read(cloudSyncProvider).status) {
+      SyncStatus.done => 'Backed up to your account.',
+      SyncStatus.needsSignIn => 'Sign in from Profile to back up your data.',
+      SyncStatus.error => 'Backup failed. Check your connection.',
+      _ => null,
+    };
+    if (msg != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
 
   Future<void> _demoMenu() async {
     final db = ref.read(databaseProvider);
@@ -100,18 +145,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final habits = ref.watch(habitViewsProvider);
     final allPrayers =
         ref.watch(prayerLogsAllProvider).value ?? const <PrayerLogRow>[];
+    final premium = ref.watch(isPremiumProvider);
+    final sync = ref.watch(cloudSyncProvider);
     final anchor = _anchor ?? today;
+
+    // Premium khatam ho jaye to Month se wapas Week par.
+    final period = (!premium && _period == DashPeriod.month)
+        ? DashPeriod.week
+        : _period;
 
     final d = buildDashboard(
       events: events,
       habits: habits,
       prayers: allPrayers,
-      period: _period,
+      period: period,
       anchor: anchor,
       today: today,
       streak: stats.streak,
     );
-    final label = rangeLabel(_period, d.range, today);
+    final label = rangeLabel(period, d.range, today);
     final canNext = d.range.end.isBefore(today);
 
     final ids = [
@@ -127,26 +179,48 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     var i = 0;
     Widget r(Widget w) => Reveal(index: i++, child: w);
 
+    Widget gate(String title, String sub, Widget w) => PremiumGate(
+          locked: !premium,
+          title: title,
+          subtitle: sub,
+          onUnlock: () => openPremium(context),
+          child: w,
+        );
+
     final List<Widget> items;
     switch (id) {
       case 'alarms':
         items = [r(_AlarmCard(d: d))];
         break;
       case 'habits':
-        items = [r(_HabitsCard(d: d))];
+        items = [
+          r(gate('Habit analytics',
+              'See how consistent you are with every habit.',
+              _HabitsCard(d: d)))
+        ];
         break;
       case 'fitness':
-        items = [r(_FitnessCard(d: d))];
+        items = [
+          r(gate('Fitness analytics',
+              'Track reps, workouts and gym alarms over time.',
+              _FitnessCard(d: d)))
+        ];
         break;
       case 'prayers':
-        items = [r(_PrayerCard(d: d))];
+        items = [
+          r(gate('Prayer analytics',
+              'Follow your prayer consistency day by day.',
+              _PrayerCard(d: d)))
+        ];
         break;
       default:
         items = [
           r(_HeroCard(d: d, stats: stats, label: label)),
           r(_KpiGrid(d: d)),
-          r(_InsightsCard(insights: d.insights)),
-          if (_period == DashPeriod.day)
+          r(gate('Smart insights',
+              'See what is improving and what needs attention.',
+              _InsightsCard(insights: d.insights))),
+          if (period == DashPeriod.day)
             r(_TimelineCard(d: d))
           else ...[
             r(_XpChartCard(
@@ -155,15 +229,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               onSelect: (idx) =>
                   setState(() => _selected = _selected == idx ? null : idx),
             )),
-            r(_CalendarCard(
-              d: d,
-              todayKey: todayKey,
-              onTap: (p) => setState(() {
-                _period = DashPeriod.day;
-                _anchor = p.date;
-                _selected = null;
-              }),
-            )),
+            r(gate('Activity map',
+                'Spot your strongest days at a glance.',
+                _CalendarCard(
+                  d: d,
+                  todayKey: todayKey,
+                  onTap: (p) => setState(() {
+                    _period = DashPeriod.day;
+                    _anchor = p.date;
+                    _selected = null;
+                  }),
+                ))),
           ],
         ];
     }
@@ -174,6 +250,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           onLongPress: kDebugMode ? _demoMenu : null,
           child: const Text('Dashboard'),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Guide',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: _showGuide,
+          ),
+          _CloudAction(
+            premium: premium,
+            sync: sync,
+            onTap: () => _cloudTap(premium),
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: Column(
         children: [
@@ -181,12 +270,17 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
             child: Column(
               children: [
-                PeriodSelector(value: _period, onChanged: _setPeriod),
+                PeriodSelector(
+                  value: period,
+                  onChanged: _setPeriod,
+                  locked: premium ? const {} : const {DashPeriod.month},
+                  onLockedTap: () => openPremium(context),
+                ),
                 const SizedBox(height: 6),
                 Row(
                   children: [
                     IconButton(
-                      onPressed: () => _shift(anchor, -1),
+                      onPressed: () => _shift(anchor, -1, period),
                       icon: const Icon(Icons.chevron_left_rounded),
                     ),
                     Expanded(
@@ -204,13 +298,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                       ),
                     ),
                     IconButton(
-                      onPressed: canNext ? () => _shift(anchor, 1) : null,
+                      onPressed:
+                          canNext ? () => _shift(anchor, 1, period) : null,
                       icon: const Icon(Icons.chevron_right_rounded),
                     ),
                   ],
                 ),
                 SectionTabs(
-                  items: [for (final k in ids) _tabDefs[k]!],
+                  items: [
+                    for (final k in ids)
+                      TabItem(
+                        _tabDefs[k]!.label,
+                        _tabDefs[k]!.icon,
+                        _tabDefs[k]!.color,
+                        pro: !premium && _proTabs.contains(k),
+                      ),
+                  ],
                   selected: tabIndex,
                   onChanged: (v) => setState(() {
                     _tab = v;
@@ -235,8 +338,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               ),
               child: ListView(
-                // tab, period ya tareekh badle to animations dobara chalen
-                key: ValueKey('$id-${_period.name}-${d.range.startKey}'),
+                key: ValueKey(
+                    '$id-${period.name}-${d.range.startKey}-$premium'),
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
                 children: [
                   for (final w in items)
@@ -248,6 +351,57 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------- Cloud button ----------------
+
+class _CloudAction extends StatelessWidget {
+  final bool premium;
+  final CloudSyncState sync;
+  final VoidCallback onTap;
+  const _CloudAction(
+      {required this.premium, required this.sync, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget icon = !premium
+        ? const Icon(Icons.cloud_upload_outlined)
+        : switch (sync.status) {
+            SyncStatus.syncing => const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2.2)),
+            SyncStatus.done =>
+              const Icon(Icons.cloud_done_rounded, color: _green),
+            SyncStatus.error ||
+            SyncStatus.needsSignIn =>
+              const Icon(Icons.cloud_off_rounded, color: AppColors.orange),
+            _ => const Icon(Icons.cloud_upload_rounded),
+          };
+
+    return IconButton(
+      tooltip: 'Cloud backup',
+      onPressed: onTap,
+      icon: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 250),
+            child: KeyedSubtree(
+              key: ValueKey(premium ? sync.status : 'free'),
+              child: icon,
+            ),
+          ),
+          if (!premium)
+            const Positioned(
+              right: -12,
+              top: -9,
+              child: PremiumBadge(small: true),
+            ),
         ],
       ),
     );
@@ -496,6 +650,7 @@ class _InsightsCard extends StatelessWidget {
       title: 'Insights',
       icon: Icons.auto_awesome_rounded,
       color: const Color(0xFF8B5CF6),
+      trailing: const PremiumBadge(small: true),
       child: Column(
         children: [
           for (final s in insights)
@@ -571,6 +726,7 @@ class _CalendarCard extends StatelessWidget {
       title: 'Activity',
       icon: Icons.calendar_month_rounded,
       color: const Color(0xFF0EA5E9),
+      trailing: const PremiumBadge(small: true),
       child: CalendarHeat(points: d.points, todayKey: todayKey, onTap: onTap),
     );
   }

@@ -11,6 +11,9 @@ import '../../../core/services/tone_catalog.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../missions/hunt/hunt_item_picker.dart';
 import '../../../core/utils/motivation_bank.dart';
+import '../../premium/premium_providers.dart';
+import '../../premium/premium_screen.dart';
+import '../../premium/premium_widgets.dart';
 
 // HATAYEIN:
 // import '../widgets/tone_picker_sheet.dart';
@@ -86,15 +89,24 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     );
     if (picked != null) setState(() => _tone = picked);
   }
+  
 
   static final _cameraCategories = {
     AlarmCategory.face,
     AlarmCategory.fitness,
     AlarmCategory.sky,
     AlarmCategory.room,
+    
   };
-
+  static const _premiumCategories = {
+  AlarmCategory.fitness,
+  AlarmCategory.hunt,
+  AlarmCategory.sky,
+};
   Future<void> _save() async {
+    if (_premiumCategories.contains(_category) && !requirePremium(context, ref)) {
+  return;
+}
     if (_category == AlarmCategory.room && _refPhoto.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -156,6 +168,10 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
+                    if (_premiumCategories.contains(_category)) ...[
+  const SizedBox(width: 10),
+  const PremiumBadge(),
+],
                   ],
                 ),
               ),

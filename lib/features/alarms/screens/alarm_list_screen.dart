@@ -6,6 +6,9 @@ import '../../../data/models/alarm.dart';
 import '../providers/alarms_provider.dart';
 import 'alarm_edit_screen.dart';
 import 'category_picker_screen.dart';
+import '../../premium/premium_providers.dart';
+import '../../premium/premium_screen.dart';
+import '../../premium/premium_widgets.dart';
 
 class AlarmListScreen extends ConsumerWidget {
   const AlarmListScreen({super.key});
@@ -21,19 +24,20 @@ class AlarmListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final alarms = ref.watch(alarmsProvider);
+    final premium = ref.watch(isPremiumProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Alarms')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => const CategoryPickerScreen(),
-          ),
-        ),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('New alarm',
-            style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
+     floatingActionButton: FloatingActionButton.extended(
+  onPressed: () => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (_) => const CategoryPickerScreen(),
+    ),
+  ),
+  icon: const Icon(Icons.add_rounded),
+  label: const Text('New alarm',
+      style: TextStyle(fontWeight: FontWeight.w700)),
+),
       body: alarms.isEmpty
           ? const _EmptyState()
           : ListView.separated(
