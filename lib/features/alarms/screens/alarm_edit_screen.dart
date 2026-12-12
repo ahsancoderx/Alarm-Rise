@@ -104,39 +104,45 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
   AlarmCategory.sky,
 };
   Future<void> _save() async {
-    if (_premiumCategories.contains(_category) && !requirePremium(context, ref)) {
-  return;
-}
-    if (_category == AlarmCategory.room && _refPhoto.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('Take a reference photo of your spot first')),
-      );
-      return;
-    }
-    if (_cameraCategories.contains(_category)) {
-      await Permission.camera.request(); // subah ke waqt popup na aaye
-      if (!mounted) return;
-    }
-    final notifier = ref.read(alarmsProvider.notifier);
-    notifier.save(Alarm(
-      id: widget.alarm?.id ?? notifier.nextId(),
-      hour: _time.hour,
-      minute: _time.minute,
-      days: _days,
-      category: _category,
-      tone: _tone,
-      vibrate: _vibrate,
-      label: _label.text.trim(),
-      enabled: widget.alarm?.enabled ?? true,
-      referencePhoto: _refPhoto,
-      referenceLabels: _category == AlarmCategory.hunt ? _huntItem : _refLabels,
-      exercise: _exercise.name,
-      reps: _reps,
-    ));
-    Navigator.of(context).pop();
+  // Premium checks (pehle, taake free user ko foran Premium screen mile)
+  if (_premiumCategories.contains(_category) &&
+      !requirePremium(context, ref)) {
+    return;
+  }
+  if (isPremiumTonePath(_tone) && !requirePremium(context, ref)) {
+    return;
   }
 
+  if (_category == AlarmCategory.room && _refPhoto.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+          content: Text('Take a reference photo of your spot first')),
+    );
+    return;
+  }
+  if (_cameraCategories.contains(_category)) {
+    await Permission.camera.request(); // subah ke waqt popup na aaye
+    if (!mounted) return;
+  }
+
+  final notifier = ref.read(alarmsProvider.notifier);
+  notifier.save(Alarm(
+    id: widget.alarm?.id ?? notifier.nextId(),
+    hour: _time.hour,
+    minute: _time.minute,
+    days: _days,
+    category: _category,
+    tone: _tone,
+    vibrate: _vibrate,
+    label: _label.text.trim(),
+    enabled: widget.alarm?.enabled ?? true,
+    referencePhoto: _refPhoto,
+    referenceLabels: _category == AlarmCategory.hunt ? _huntItem : _refLabels,
+    exercise: _exercise.name,
+    reps: _reps,
+  ));
+  Navigator.of(context).pop();
+}
   @override
   Widget build(BuildContext context) {
     final preview = Alarm(id: 0, hour: _time.hour, minute: _time.minute);

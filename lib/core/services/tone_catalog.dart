@@ -1,6 +1,7 @@
-
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -20,6 +21,9 @@ class ToneCatalog {
 
   static const fallbackAsset = 'assets/tones/alarm_1.mp3';
 
+  static const azanAsset = 'assets/tones/azan.mp3';
+  static const fajrAzanAsset = 'assets/tones/fajar.mp3';
+
   /// Screen par sections isi tarteeb se dikhenge.
   /// Jis category mein koi tone na ho, woh screen par nahi dikhti.
   static const categories = [
@@ -37,6 +41,8 @@ class ToneCatalog {
 
   static const deviceCategory = 'My device';
 
+  /// Yahan naam aur category apni marzi ki rakh sakte ho.
+  /// Jo file yahan nahi, magar folder mein hai, wo khud add ho jati hai.
   static const builtIn = <Tone>[
     // Sounds
     Tone('assets/tones/alarm_1.mp3', 'Classic Alarm', 'Sounds'),
@@ -47,37 +53,13 @@ class ToneCatalog {
     Tone('assets/tones/music_1.mp3', 'Morning Piano', 'Music'),
     Tone('assets/tones/music_2.mp3', 'Soft Guitar', 'Music'),
 
-    // Nature
-    // Tone('assets/tones/forest.mp3', 'Forest', 'Nature'),
-    // Tone('assets/tones/wind.mp3', 'Gentle Wind', 'Nature'),
-
-    // Birds
-    // Tone('assets/tones/birds_1.mp3', 'Morning Birds', 'Birds'),
-    // Tone('assets/tones/sparrow.mp3', 'Sparrow', 'Birds'),
-
-    // Rain & Water
-    // Tone('assets/tones/rain.mp3', 'Light Rain', 'Rain & Water'),
-    // Tone('assets/tones/stream.mp3', 'Stream', 'Rain & Water'),
-
-    // Calm
-    // Tone('assets/tones/calm_1.mp3', 'Peaceful', 'Calm'),
-    // Tone('assets/tones/calm_2.mp3', 'Soft Chimes', 'Calm'),
-
-    // Energetic
-    // Tone('assets/tones/energy_1.mp3', 'Wake Up Beat', 'Energetic'),
-    // Tone('assets/tones/energy_2.mp3', 'Power Up', 'Energetic'),
-
-    // Classic
-    // Tone('assets/tones/bell.mp3', 'Old Bell', 'Classic'),
-    // Tone('assets/tones/ring.mp3', 'Phone Ring', 'Classic'),
-
     // Islamic
-    // Tone('assets/tones/azan_1.mp3', 'Azan', 'Islamic'),
-    // Tone('assets/tones/nasheed.mp3', 'Nasheed', 'Islamic'),
+    Tone('assets/tones/azan.mp3', 'Azan', 'Islamic'),
+    Tone('assets/tones/fajar.mp3', 'Fajr Azan', 'Islamic'),
+    Tone('assets/tones/azan_salah.mp3', 'Azan Salah', 'Islamic'),
 
-    // Funny
-    // Tone('assets/tones/funny_1.mp3', 'Silly Horn', 'Funny'),
-    // Tone('assets/tones/funny_2.mp3', 'Cartoon Wake', 'Funny'),
+    // Nayi tones yahan add karo, jaise:
+    // Tone('assets/tones/forest.mp3', 'Forest', 'Nature'),
   ];
 
   static const _audioExt = {
@@ -88,6 +70,102 @@ class ToneCatalog {
     '.aac',
     '.flac',
   };
+
+  // ---------------- Bundle check ----------------
+
+  /// Bundle mein asal mein maujood files. null = abhi load nahi hua.
+  static Set<String>? _bundled;
+  static List<Tone> _extras = [];
+
+  /// Bundle ki files padhta hai. Kai baar bula sakte ho, sasta hai.
+  static Future<void> init() async {
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final files = manifest
+          .listAssets()
+          .where((a) =>
+              a.startsWith('assets/tones/') &&
+              _audioExt.contains(p.extension(a).toLowerCase()))
+          .toSet();
+      _bundled = files;
+
+      final known = builtIn.map((t) => t.path).toSet();
+      _extras = [
+        for (final f in (files.toList()..sort()))
+          if (!known.contains(f)) Tone(f, _prettyName(f), _guessCategory(f)),
+      ];
+
+      if (kDebugMode) {
+        debugPrint('Bundled tones: $files');
+        for (final t in builtIn) {
+          if (!files.contains(t.path)) {
+            debugPrint('MISSING TONE FILE: ${t.path}');
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint('ToneCatalog.init failed: $e');
+      _bundled = null;
+      _extras = [];
+    }
+  }
+
+  static bool isBundled(String path) =>
+      _bundled == null || _bundled!.contains(path);
+
+  /// Screen par dikhane wali saari tones (sirf wo jin ki file maujood hai).
+  static List<Tone> get all => [
+        for (final t in builtIn)
+          if (isBundled(t.path)) t,
+        ..._extras,
+      ];
+
+  /// Aisi tone jo pakka maujood ho.
+  static String get safeFallback {
+    if (isBundled(fallbackAsset)) return fallbackAsset;
+    final list = all;
+    return list.isNotEmpty ? list.first.path : fallbackAsset;
+  }
+
+  static String _prettyName(String path) {
+    final words = p
+        .basenameWithoutExtension(path)
+        .replaceAll(RegExp(r'[_-]+'), ' ')
+        .trim()
+        .split(' ')
+        .where((w) => w.isNotEmpty);
+    return words
+        .map((w) => w[0].toUpperCase() + w.substring(1))
+        .join(' ');
+  }
+
+  static String _guessCategory(String path) {
+    final n = p.basenameWithoutExtension(path).toLowerCase();
+    if (n.contains('azan') ||
+        n.contains('adhan') ||
+        n.contains('fajar') ||
+        n.contains('fajr') ||
+        n.contains('salah') ||
+        n.contains('nasheed')) {
+      return 'Islamic';
+    }
+    if (n.contains('music') || n.contains('piano') || n.contains('guitar')) {
+      return 'Music';
+    }
+    if (n.contains('bird') || n.contains('sparrow')) return 'Birds';
+    if (n.contains('rain') || n.contains('water') || n.contains('stream')) {
+      return 'Rain & Water';
+    }
+    if (n.contains('forest') || n.contains('wind') || n.contains('nature')) {
+      return 'Nature';
+    }
+    if (n.contains('calm') || n.contains('chime')) return 'Calm';
+    if (n.contains('energy') || n.contains('beat')) return 'Energetic';
+    if (n.contains('funny')) return 'Funny';
+    return 'Sounds';
+  }
+
+  // ---------------- Helpers ----------------
 
   /// Check whether tone is stored on device.
   static bool isDevicePath(String path) {
@@ -102,18 +180,17 @@ class ToneCatalog {
   }
 
   /// Returns the Azan tone path for a prayer.
-  /// Currently Fajr and other prayers use the same Azan file.
   static String azanFor({required bool fajr}) {
-    if (fajr) {
-      return 'assets/tones/azan_1.mp3';
-    }
-
-    return 'assets/tones/azan_1.mp3';
+    final want = fajr ? fajrAzanAsset : azanAsset;
+    return isBundled(want) ? want : safeFallback;
   }
 
   /// Tone ka display name return karta hai.
   static String displayName(String path) {
     for (final t in builtIn) {
+      if (t.path == path) return t.name;
+    }
+    for (final t in _extras) {
       if (t.path == path) return t.name;
     }
 
@@ -124,11 +201,13 @@ class ToneCatalog {
   }
 
   /// Alarm schedule karte waqt use hota hai.
-  /// Device file delete ho gayi ho to fallback tone bajegi.
+  /// File maujood na ho to safe tone bajegi, alarm chup nahi rahega.
   static String resolve(String path) {
-    if (!isDevicePath(path)) return path;
+    if (!isDevicePath(path)) {
+      return isBundled(path) ? path : safeFallback;
+    }
 
-    return File(path).existsSync() ? path : fallbackAsset;
+    return File(path).existsSync() ? path : safeFallback;
   }
 
   static Future<Directory> _dir() async {
