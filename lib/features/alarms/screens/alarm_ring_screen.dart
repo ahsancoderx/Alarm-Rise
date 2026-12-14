@@ -41,6 +41,13 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
   void initState() {
     super.initState();
     _load();
+    AudioControl.listenVolumeKeys(_silenceByKey);
+  }
+
+  @override
+  void dispose() {
+    AudioControl.listenVolumeKeys(null);
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -65,6 +72,20 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
     final next = !_muted;
     final ok = await AudioControl.setAlarmVolume(next ? 0.0 : 1.0);
     if (ok && mounted) setState(() => _muted = next);
+  }
+
+  /// Volume button dabane par sound band (vibration chalti rahegi).
+  Future<void> _silenceByKey() async {
+    final a = _alarm;
+    // Vibration off ho to alarm chup nahi hona chahiye
+    if (a == null || _muted || !a.vibrate) return;
+    final ok = await AudioControl.setAlarmVolume(0.0);
+    if (!ok || !mounted) return;
+    setState(() => _muted = true);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(
+          content: Text('Sound off. Finish the mission to stop the alarm.')));
   }
 
   /// reward=false: namaz alarm (namaz ka XP tick se milta hai).
@@ -291,7 +312,7 @@ class _SimpleDismiss extends StatelessWidget {
       children: [
         const SizedBox(height: 40),
         const Text('Good morning! Time to rise.',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 40),
         SizedBox(
           width: double.infinity,
