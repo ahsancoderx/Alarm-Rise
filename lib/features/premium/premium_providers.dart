@@ -11,8 +11,8 @@ const premiumLifetimeId = 'risequest_premium_lifetime';
 const premiumPlanOrder = [premiumMonthlyId, premiumYearlyId, premiumLifetimeId];
 const _productIds = {premiumMonthlyId, premiumYearlyId, premiumLifetimeId};
 
-/// Free plan mein itne alarms.
-const freeAlarmLimit = 3;
+/// Free users ke liye Quick Workout ke kitne uses free hain.
+const int freeWorkoutLimit = 3;
 
 final settingsMapProvider = StreamProvider<Map<String, String>>(
   (ref) => ref.watch(databaseProvider).watchSettings(),
@@ -25,6 +25,20 @@ final isPremiumProvider = Provider<bool>(
 final premiumPlanProvider = Provider<String?>(
   (ref) => ref.watch(settingsMapProvider).value?['premium_plan'],
 );
+
+/// Free user ne ab tak kitne Quick Workouts complete kiye.
+final freeWorkoutsUsedProvider = Provider<int>((ref) {
+  final String raw =
+      ref.watch(settingsMapProvider).value?['free_workouts_used'] ?? '0';
+  return int.tryParse(raw) ?? 0;
+});
+
+/// Free user ke kitne Quick Workouts bache hain (kam se kam 0).
+final freeWorkoutsLeftProvider = Provider<int>((ref) {
+  final int used = ref.watch(freeWorkoutsUsedProvider);
+  final int left = freeWorkoutLimit - used;
+  return left < 0 ? 0 : left;
+});
 
 class PurchaseState {
   final bool loading;

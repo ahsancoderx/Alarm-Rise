@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../data/database/database_provider.dart';
 import '../../../data/models/fitness_exercise.dart';
 import '../../alarms/widgets/workout_picker.dart';
 import '../../premium/premium_providers.dart';
@@ -20,22 +21,35 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
   FitnessExercise _exercise = FitnessExercise.squats;
   int _reps = FitnessExercise.squats.defaultReps;
 
-  void _start(bool premium) {
-    if (!premium) {
+  Future<void> _start(bool premium, int freeLeft) async {
+    // Premium nahi hai aur free uses khatam -> paywall
+    if (!premium && freeLeft <= 0) {
       openPremium(context);
       return;
     }
-    Navigator.of(context).push(
+
+    final completed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => QuickWorkoutScreen(exercise: _exercise, reps: _reps),
       ),
     );
+
+    // Sirf free user ka count barhao, aur sirf complete workout par
+    if (completed == true && !premium) {
+      final db = ref.read(databaseProvider);
+      final used =
+          int.tryParse((await db.getSettings())['free_workouts_used'] ?? '0') ??
+              0;
+      await db.setSetting('free_workouts_used', '${used + 1}');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final stats = ref.watch(statsProvider);
     final premium = ref.watch(isPremiumProvider);
+    final freeLeft = ref.watch(freeWorkoutsLeftProvider);
+    final locked = !premium && freeLeft <= 0;
 
     return ListView(
       padding: const EdgeInsets.all(20),
@@ -73,12 +87,25 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
           children: [
             const Text('Quick workout',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-            if (!premium) ...[
+            if (locked) ...[
               const SizedBox(width: 8),
               const PremiumBadge(),
             ],
           ],
         ),
+        if (!premium) ...[
+          const SizedBox(height: 4),
+          Text(
+            freeLeft > 0
+                ? '$freeLeft of $freeWorkoutLimit free workouts left'
+                : 'Free workouts used up. Go Premium to continue.',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: freeLeft > 0 ? AppColors.textSecondary : AppColors.orange,
+            ),
+          ),
+        ],
         const SizedBox(height: 10),
         WorkoutPicker(
           exercise: _exercise,
@@ -93,10 +120,10 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
         SizedBox(
           height: 56,
           child: FilledButton.icon(
-            onPressed: () => _start(premium),
-            icon: Icon(premium ? Icons.play_arrow_rounded : Icons.lock_rounded),
+            onPressed: () => _start(premium, freeLeft),
+            icon: Icon(locked ? Icons.lock_rounded : Icons.play_arrow_rounded),
             label: Text(
-              premium ? 'Start ${_exercise.title}' : 'Unlock Quick Workout',
+              locked ? 'Unlock Quick Workout' : 'Start ${_exercise.title}',
               style:
                   const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),

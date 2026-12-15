@@ -41,7 +41,8 @@ class _QuickWorkoutScreenState extends ConsumerState<QuickWorkoutScreen> {
         ],
       ),
     );
-    if (mounted) Navigator.of(context).pop();
+    // true = workout complete, FitnessTab free-use count barhaye ga
+    if (mounted) Navigator.of(context).pop(true);
   }
 
   @override
