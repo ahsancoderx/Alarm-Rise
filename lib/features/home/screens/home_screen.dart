@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/alarm_scheduler.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/rewards_logic.dart';
 import '../../../data/models/alarm.dart';
 import '../../alarms/providers/alarms_provider.dart';
@@ -19,30 +21,22 @@ import '../../prayer/widgets/prayer_alarm_sync.dart';
 import '../../dashboard/widgets/dashboard_entry_card.dart';
 import '../../dashboard/widgets/dashboard_widgets.dart' show Reveal;
 
-const _weekdays = [
-  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
-];
-const _months = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December'
-];
-
-String _greeting(int hour) {
-  if (hour < 5) return 'Good night';
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  if (hour < 21) return 'Good evening';
-  return 'Good night';
+String _greeting(AppL10n l, int hour) {
+  if (hour < 5) return l.greetingNight;
+  if (hour < 12) return l.greetingMorning;
+  if (hour < 17) return l.greetingAfternoon;
+  if (hour < 21) return l.greetingEvening;
+  return l.greetingNight;
 }
 
-String _countdown(Duration d) {
+String _countdown(AppL10n l, Duration d) {
   final days = d.inDays;
   final hours = d.inHours % 24;
   final minutes = d.inMinutes % 60;
-  if (days > 0) return 'in ${days}d ${hours}h';
-  if (hours > 0) return 'in ${hours}h ${minutes}m';
-  if (minutes > 0) return 'in ${minutes}m';
-  return 'in less than a minute';
+  if (days > 0) return l.countdownDaysHours(days, hours);
+  if (hours > 0) return l.countdownHoursMinutes(hours, minutes);
+  if (minutes > 0) return l.countdownMinutes(minutes);
+  return l.countdownLessMinute;
 }
 
 class HomeScreen extends ConsumerWidget {
@@ -53,6 +47,7 @@ class HomeScreen extends ConsumerWidget {
     // Purchase listener shuru rakhta hai (pending purchases pakarne ke liye)
     ref.read(purchaseProvider);
 
+    final l = context.l10n;
     final now = ref.watch(clockProvider).value ?? DateTime.now();
     final alarms = ref.watch(alarmsProvider);
     final stats = ref.watch(statsProvider);
@@ -72,8 +67,12 @@ class HomeScreen extends ConsumerWidget {
       }
     }
 
-    final date =
-        '${_weekdays[now.weekday - 1]}, ${now.day} ${_months[now.month - 1]}';
+    final loc = Localizations.localeOf(context).toString();
+    final date = l.dateLine(
+      DateFormat.EEEE(loc).format(now),
+      now.day,
+      DateFormat.MMMM(loc).format(now),
+    );
     final firstName = user?.displayName?.trim().split(' ').first;
 
     final questsTotal = 2 + habits.length;
@@ -91,7 +90,7 @@ class HomeScreen extends ConsumerWidget {
           children: [
             const PrayerAlarmSync(),
             r(_Header(
-              greeting: _greeting(now.hour),
+              greeting: _greeting(l, now.hour),
               name: (firstName == null || firstName.isEmpty) ? null : firstName,
               photoUrl: user?.photoURL,
               date: date,
@@ -124,7 +123,7 @@ class HomeScreen extends ConsumerWidget {
                   child: _StatCard(
                     icon: Icons.local_fire_department_rounded,
                     value: '${stats.streak}',
-                    label: 'Day streak',
+                    label: l.dayStreak,
                     color: AppColors.orange,
                   ),
                 ),
@@ -133,7 +132,7 @@ class HomeScreen extends ConsumerWidget {
                   child: _StatCard(
                     icon: Icons.bolt_rounded,
                     value: fmtNum(stats.totalXp),
-                    label: 'Total XP',
+                    label: l.totalXp,
                     color: AppColors.gold,
                   ),
                 ),
@@ -145,21 +144,21 @@ class HomeScreen extends ConsumerWidget {
             r(const DashboardEntryCard()),
             const SizedBox(height: 28),
             r(_SectionHeader(
-              title: "Today's quests",
+              title: l.todaysQuests,
               done: questsDone,
               total: questsTotal,
             )),
             const SizedBox(height: 14),
             _QuestTile(
               icon: Icons.alarm_rounded,
-              title: 'Complete your alarm mission',
+              title: l.questAlarmMission,
               done: stats.alarmToday,
               trailing: stats.alarmToday ? null : '',
               onTap: () => context.go('/alarms'),
             ),
             _QuestTile(
               icon: Icons.mosque_rounded,
-              title: 'Pray all 5 prayers  ($prayersDone/5)',
+              title: l.questPrayAll(prayersDone),
               done: prayersDone >= 5,
               trailing: prayersDone >= 5 ? null : '',
               onTap: () => context.go('/routine'),
@@ -167,19 +166,19 @@ class HomeScreen extends ConsumerWidget {
             for (final v in habits)
               _QuestTile(
                 icon: habitIcon(v.habit.icon),
-                title: v.habit.name,
+                title: localizedHabitName(l, v.habit.icon, v.habit.name),
                 done: v.doneOn(today),
-                trailing: '+${v.habit.xp} XP',
+                trailing: l.xpPlus(v.habit.xp),
                 onTap: () => ref
                     .read(rewardsServiceProvider)
                     .toggleHabit(v.habit, today, !v.doneOn(today)),
               ),
             if (habits.isEmpty)
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Add habits in the Routine tab.',
-                  style: TextStyle(color: AppColors.textSecondary),
+                  l.addHabitsHint,
+                  style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ),
           ],
@@ -208,6 +207,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Row(
       children: [
         Expanded(
@@ -215,27 +215,27 @@ class _Header extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(date.toUpperCase(),
-                  style: const TextStyle(
+                  style: TextStyle(
                       color: AppColors.textSecondary,
                       fontSize: 11,
-                      letterSpacing: 1.3,
+                      letterSpacing: context.ls(1.3),
                       fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text(
-                name == null ? greeting : '$greeting, $name',
+                name == null ? greeting : l.greetingWithName(greeting, name!),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4),
+                    letterSpacing: context.ls(-0.4)),
               ),
             ],
           ),
         ),
         if (premium)
           Container(
-            margin: const EdgeInsets.only(right: 10),
+            margin: const EdgeInsetsDirectional.only(end: 10),
             padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -324,10 +324,10 @@ class _Pill extends StatelessWidget {
           Icon(icon, size: 14, color: Colors.white70),
           const SizedBox(width: 5),
           Text(text,
-              style: const TextStyle(
+              style: TextStyle(
                   color: Colors.white70,
                   fontSize: 11,
-                  letterSpacing: 0.8,
+                  letterSpacing: context.ls(0.8),
                   fontWeight: FontWeight.w700)),
         ],
       ),
@@ -348,6 +348,7 @@ class _HeroAlarmCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final a = alarm;
     return Container(
       decoration: BoxDecoration(
@@ -370,10 +371,10 @@ class _HeroAlarmCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(30),
         child: Stack(
           children: [
-            const Positioned(
-                right: -50, top: -50, child: _Glow(AppColors.orange, 200, 0.35)),
-            const Positioned(
-                left: -50, bottom: -80, child: _Glow(AppColors.gold, 170, 0.18)),
+            const PositionedDirectional(
+                end: -50, top: -50, child: _Glow(AppColors.orange, 200, 0.35)),
+            const PositionedDirectional(
+                start: -50, bottom: -80, child: _Glow(AppColors.gold, 170, 0.18)),
             Padding(
               padding: const EdgeInsets.all(22),
               child: Column(
@@ -381,29 +382,29 @@ class _HeroAlarmCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const _Pill(icon: Icons.alarm_rounded, text: 'NEXT ALARM'),
+                      _Pill(icon: Icons.alarm_rounded, text: l.nextAlarm),
                       const Spacer(),
                       if (a != null && remaining != null)
                         _Pill(
                             icon: Icons.schedule_rounded,
-                            text: _countdown(remaining!)),
+                            text: _countdown(l, remaining!)),
                     ],
                   ),
                   const SizedBox(height: 20),
                   if (a == null) ...[
-                    const Text('No alarm set',
-                        style: TextStyle(
+                    Text(l.noAlarmSet,
+                        style: const TextStyle(
                             color: Colors.white,
                             fontSize: 28,
                             fontWeight: FontWeight.w800)),
                     const SizedBox(height: 4),
-                    const Text('Create a mission alarm and rise with purpose.',
-                        style: TextStyle(color: Colors.white70)),
+                    Text(l.noAlarmSub,
+                        style: const TextStyle(color: Colors.white70)),
                     const SizedBox(height: 18),
                     FilledButton.icon(
                       onPressed: onAdd,
                       icon: const Icon(Icons.add_rounded),
-                      label: const Text('Create alarm'),
+                      label: Text(l.createAlarm),
                     ),
                   ] else ...[
                     Row(
@@ -464,6 +465,7 @@ class _PremiumBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -491,17 +493,18 @@ class _PremiumBanner extends StatelessWidget {
               const Icon(Icons.workspace_premium_rounded,
                   color: Colors.white, size: 34),
               const SizedBox(width: 14),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Go Premium',
-                        style: TextStyle(
+                    Text(l.goPremium,
+                        style: const TextStyle(
                             color: Colors.white,
                             fontSize: 17,
                             fontWeight: FontWeight.w800)),
-                    Text('Tones, missions and insights',
-                        style: TextStyle(color: Colors.white70, fontSize: 12)),
+                    Text(l.premiumBannerSub,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               ),
@@ -512,8 +515,8 @@ class _PremiumBanner extends StatelessWidget {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text('Try',
-                    style: TextStyle(
+                child: Text(l.tryIt,
+                    style: const TextStyle(
                         color: AppColors.orange, fontWeight: FontWeight.w800)),
               ),
             ],
@@ -539,10 +542,10 @@ class _SectionHeader extends StatelessWidget {
         Row(
           children: [
             Text(title,
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 19,
                     fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2)),
+                    letterSpacing: context.ls(-0.2))),
             const Spacer(),
             Text('$done / $total',
                 style: const TextStyle(
@@ -618,6 +621,7 @@ class _LevelBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -646,7 +650,7 @@ class _LevelBar extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Level ${stats.level}',
+                    Text(l.levelN(stats.level),
                         style: const TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 15)),
                     const SizedBox(height: 7),
@@ -658,7 +662,7 @@ class _LevelBar extends StatelessWidget {
                       backgroundColor: AppColors.border,
                     ),
                     const SizedBox(height: 5),
-                    Text('${fmtNum(stats.xpToNext)} XP to next level',
+                    Text(l.xpToNextLevel(fmtNum(stats.xpToNext)),
                         style: const TextStyle(
                             fontSize: 12, color: AppColors.textSecondary)),
                   ],
@@ -714,8 +718,8 @@ class _QuestTile extends StatelessWidget {
           ),
         ),
         trailing: trailing == null
-            ? const Text('Done',
-                style: TextStyle(
+            ? Text(context.l10n.done,
+                style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontWeight: FontWeight.w700))
             : trailing!.isEmpty

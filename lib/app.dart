@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'package:alarm/alarm.dart' as plugin;
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'core/locale/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
 import 'core/widgets/splash_gate.dart';
 import 'features/alarms/providers/alarms_provider.dart';
+import 'l10n/app_localizations.dart';
 
 class RiseQuestApp extends ConsumerStatefulWidget {
   const RiseQuestApp({super.key});
@@ -63,13 +66,22 @@ class _RiseQuestAppState extends ConsumerState<RiseQuestApp>
   @override
   Widget build(BuildContext context) {
     final mode = ref.watch(themeModeProvider);
+    final locale = ref.watch(localeProvider);
 
     return MaterialApp.router(
-      title: 'RiseQuest',
+      onGenerateTitle: (context) => AppL10n.of(context).appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: mode,
+      locale: locale,
+      supportedLocales: AppL10n.supportedLocales,
+      localizationsDelegates: const [
+        AppL10n.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       routerConfig: appRouter,
       builder: (context, child) =>
           SplashGate(child: child ?? const SizedBox.shrink()),

@@ -5,16 +5,22 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/theme/theme_provider.dart';
+import '../../../core/utils/l10n_ext.dart';
+import '../../../core/widgets/language_picker.dart';
 import '../../../data/database/database_provider.dart';
 import '../../auth/screens/auth_screen.dart';
 import '../../auth/services/auth_service.dart';
+import '../../dashboard/widgets/dashboard_widgets.dart' show Reveal;
 import '../../premium/premium_providers.dart';
 import '../../premium/premium_screen.dart';
-import '../../../core/theme/theme_provider.dart';
 
 // TODO: apne asli links lagayein
 const _privacyUrl = 'https://example.com/privacy';
 const _termsUrl = 'https://example.com/terms';
+
+const _red = Color(0xFFEF4444);
+const _amber = Color(0xFFB45309);
 
 void _push(BuildContext c, Widget w) =>
     Navigator.of(c).push(MaterialPageRoute(builder: (_) => w));
@@ -24,7 +30,12 @@ void _snack(BuildContext c, String t) => ScaffoldMessenger.of(c)
   ..showSnackBar(SnackBar(content: Text(t)));
 
 Future<bool?> _confirm(
-    BuildContext c, String title, String body, String action) {
+  BuildContext c, {
+  required String title,
+  required String body,
+  required String action,
+}) {
+  final l = c.l10n;
   return showDialog<bool>(
     context: c,
     builder: (d) => AlertDialog(
@@ -33,11 +44,10 @@ Future<bool?> _confirm(
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(d, false),
-            child: const Text('Cancel')),
+            child: Text(l.cancel)),
         TextButton(
             onPressed: () => Navigator.pop(d, true),
-            child: Text(action,
-                style: const TextStyle(color: Color(0xFFEF4444)))),
+            child: Text(action, style: const TextStyle(color: _red))),
       ],
     ),
   );
@@ -47,149 +57,175 @@ class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _signOut(BuildContext context) async {
+    final l = context.l10n;
     final ok = await _confirm(
-        context, 'Sign out?', 'You can sign in again anytime.', 'Sign out');
+      context,
+      title: l.profileSignOutTitle,
+      body: l.profileSignOutBody,
+      action: l.profileSignOut,
+    );
     if (ok == true) await AuthService.signOut();
   }
 
   Future<void> _delete(BuildContext context) async {
+    final l = context.l10n;
     final ok = await _confirm(
-        context,
-        'Delete account?',
-        'Your account will be permanently deleted. This cannot be undone.',
-        'Delete');
+      context,
+      title: l.profileDeleteTitle,
+      body: l.profileDeleteBody,
+      action: l.profileDelete,
+    );
     if (ok != true || !context.mounted) return;
     try {
       await AuthService.deleteAccount();
     } on FirebaseAuthException catch (e) {
-      if (context.mounted) _snack(context, AuthService.message(e));
+      if (!context.mounted) return;
+      final m = AuthService.message(e, context.l10n);
+      if (m.isNotEmpty) _snack(context, m);
+    } catch (_) {
+      if (context.mounted) _snack(context, context.l10n.errorGeneric);
     }
   }
 
   Future<void> _open(BuildContext context, String url) async {
     final ok = await launchUrl(Uri.parse(url),
         mode: LaunchMode.externalApplication);
-    if (!ok && context.mounted) _snack(context, 'Could not open the link.');
+    if (!ok && context.mounted) {
+      _snack(context, context.l10n.profileLinkError);
+    }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final user = ref.watch(authStateProvider).value;
     final premium = ref.watch(isPremiumProvider);
     final settings =
         ref.watch(settingsMapProvider).value ?? const <String, String>{};
     final typingSound = settings['typing_sound'] != '0';
 
+    var i = 0;
+    Widget r(Widget w) => Reveal(index: i++, child: w);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
-        children: [
-          if (user == null)
-            _SignedOutCard(
-              onSignIn: () => _push(context, const AuthScreen()),
-              onRegister: () =>
-                  _push(context, const AuthScreen(startOnRegister: true)),
-            )
-          else
-            _AccountCard(user: user, premium: premium),
-          const SizedBox(height: 16),
-          _PremiumCard(
-            active: premium,
-            onTap: () => _push(context, const PremiumScreen()),
-          ),
-          const SizedBox(height: 24),
-                    const SizedBox(height: 24),
-          const _Group(title: 'Appearance', children: [_ThemeSelector()]),
-          _Group(title: 'Preferences', children: [
-            _Tile(
-              icon: Icons.keyboard_rounded,
-              color: const Color(0xFF6366F1),
-              title: 'Typing mission sound',
-              trailing: Switch(
-                value: typingSound,
-                onChanged: (v) => ref
-                    .read(databaseProvider)
-                    .setSetting('typing_sound', v ? '1' : '0'),
-              ),
-              onTap: () => ref
-                  .read(databaseProvider)
-                  .setSetting('typing_sound', typingSound ? '0' : '1'),
-            ),
-            _Tile(
-              icon: Icons.notifications_active_rounded,
-              color: AppColors.orange,
-              title: 'Notifications and permissions',
-              subtitle: 'Make sure alarms can ring on time',
-              onTap: openAppSettings,
-            ),
-          ]),
-          const SizedBox(height: 20),
-          _Group(title: 'Subscription', children: [
-            _Tile(
-              icon: Icons.workspace_premium_rounded,
-              color: AppColors.gold,
-              title: premium ? 'Premium active' : 'Go Premium',
+      appBar: AppBar(
+        title: Text(l.profileTitle),
+        actions: const [LanguageButton()],
+      ),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          children: [
+            r(user == null
+                ? _SignedOutCard(
+                    onSignIn: () => _push(context, const AuthScreen()),
+                    onRegister: () => _push(
+                        context, const AuthScreen(startOnRegister: true)),
+                  )
+                : _AccountCard(user: user, premium: premium)),
+            const SizedBox(height: 16),
+            r(_PremiumCard(
+              active: premium,
               onTap: () => _push(context, const PremiumScreen()),
-            ),
-            _Tile(
-              icon: Icons.restore_rounded,
-              color: const Color(0xFF0EA5E9),
-              title: 'Restore purchases',
-              onTap: () {
-                ref.read(purchaseProvider.notifier).restore();
-                _snack(context, 'Checking your purchases...');
-              },
-            ),
-          ]),
-          const SizedBox(height: 20),
-          _Group(title: 'Support', children: [
-            _Tile(
-              icon: Icons.privacy_tip_rounded,
-              color: const Color(0xFF14B8A6),
-              title: 'Privacy policy',
-              onTap: () => _open(context, _privacyUrl),
-            ),
-            _Tile(
-              icon: Icons.description_rounded,
-              color: const Color(0xFF8B5CF6),
-              title: 'Terms of service',
-              onTap: () => _open(context, _termsUrl),
-            ),
-            _Tile(
-              icon: Icons.info_rounded,
-              color: AppColors.textSecondary,
-              title: 'About RiseQuest',
-              onTap: () => showAboutDialog(
-                context: context,
-                applicationName: 'RiseQuest',
-                applicationLegalese: 'Wake up. Level up.',
-              ),
-            ),
-          ]),
-          if (user != null) ...[
+            )),
+            const SizedBox(height: 24),
+            r(_Group(
+              title: l.profileAppearance,
+              children: const [_ThemeSelector()],
+            )),
             const SizedBox(height: 20),
-            _Group(title: 'Account', children: [
+            r(_Group(title: l.profilePreferences, children: [
               _Tile(
-                icon: Icons.logout_rounded,
+                icon: Icons.keyboard_rounded,
+                color: const Color(0xFF6366F1),
+                title: l.profileTypingSound,
+                trailing: Switch(
+                  value: typingSound,
+                  onChanged: (v) => ref
+                      .read(databaseProvider)
+                      .setSetting('typing_sound', v ? '1' : '0'),
+                ),
+                onTap: () => ref
+                    .read(databaseProvider)
+                    .setSetting('typing_sound', typingSound ? '0' : '1'),
+              ),
+              _Tile(
+                icon: Icons.notifications_active_rounded,
                 color: AppColors.orange,
-                title: 'Sign out',
-                onTap: () => _signOut(context),
+                title: l.profileNotifications,
+                subtitle: l.profileNotificationsSub,
+                onTap: openAppSettings,
+              ),
+            ])),
+            const SizedBox(height: 20),
+            r(_Group(title: l.profileSubscription, children: [
+              _Tile(
+                icon: Icons.workspace_premium_rounded,
+                color: AppColors.gold,
+                title: premium ? l.profilePremiumActive : l.goPremium,
+                onTap: () => _push(context, const PremiumScreen()),
               ),
               _Tile(
-                icon: Icons.delete_forever_rounded,
-                color: const Color(0xFFEF4444),
-                title: 'Delete account',
-                destructive: true,
-                onTap: () => _delete(context),
+                icon: Icons.restore_rounded,
+                color: const Color(0xFF0EA5E9),
+                title: l.profileRestore,
+                onTap: () {
+                  ref.read(purchaseProvider.notifier).restore();
+                  _snack(context, l.profileRestoring);
+                },
               ),
-            ]),
+            ])),
+            const SizedBox(height: 20),
+            r(_Group(title: l.profileSupport, children: [
+              _Tile(
+                icon: Icons.privacy_tip_rounded,
+                color: const Color(0xFF14B8A6),
+                title: l.profilePrivacy,
+                onTap: () => _open(context, _privacyUrl),
+              ),
+              _Tile(
+                icon: Icons.description_rounded,
+                color: const Color(0xFF8B5CF6),
+                title: l.profileTerms,
+                onTap: () => _open(context, _termsUrl),
+              ),
+              _Tile(
+                icon: Icons.info_rounded,
+                color: AppColors.textSecondary,
+                title: l.profileAbout,
+                onTap: () => showAboutDialog(
+                  context: context,
+                  applicationName: 'RiseQuest',
+                  applicationLegalese: l.profileTagline,
+                ),
+              ),
+            ])),
+            if (user != null) ...[
+              const SizedBox(height: 20),
+              r(_Group(title: l.profileAccount, children: [
+                _Tile(
+                  icon: Icons.logout_rounded,
+                  color: AppColors.orange,
+                  title: l.profileSignOut,
+                  onTap: () => _signOut(context),
+                ),
+                _Tile(
+                  icon: Icons.delete_forever_rounded,
+                  color: _red,
+                  title: l.profileDelete,
+                  destructive: true,
+                  onTap: () => _delete(context),
+                ),
+              ])),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
 }
+
+// ---------------- Cards ----------------
 
 class _SignedOutCard extends StatelessWidget {
   final VoidCallback onSignIn;
@@ -198,6 +234,7 @@ class _SignedOutCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
@@ -207,6 +244,7 @@ class _SignedOutCard extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -222,14 +260,15 @@ class _SignedOutCard extends StatelessWidget {
                 color: Colors.white, size: 30),
           ),
           const SizedBox(height: 14),
-          const Text('Sign in to RiseQuest',
+          Text(l.profileSignInTitle,
               style: TextStyle(
                   color: Colors.white,
                   fontSize: 22,
+                  letterSpacing: context.ls(-0.2),
                   fontWeight: FontWeight.w800)),
           const SizedBox(height: 4),
-          const Text('Back up your streak and XP, and keep your data safe.',
-              style: TextStyle(color: Colors.white70)),
+          Text(l.profileSignInSub,
+              style: const TextStyle(color: Colors.white70)),
           const SizedBox(height: 18),
           Row(
             children: [
@@ -242,8 +281,8 @@ class _SignedOutCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text('Sign in',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
+                  child: Text(l.authSignIn,
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
                 ),
               ),
               const SizedBox(width: 12),
@@ -256,8 +295,8 @@ class _SignedOutCard extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
-                  child: const Text('Register',
-                      style: TextStyle(
+                  child: Text(l.authRegister,
+                      style: const TextStyle(
                           color: Colors.white, fontWeight: FontWeight.w700)),
                 ),
               ),
@@ -276,9 +315,10 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final name = (user.displayName?.trim().isNotEmpty ?? false)
         ? user.displayName!.trim()
-        : 'RiseQuest user';
+        : l.profileDefaultName;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -305,8 +345,10 @@ class _AccountCard extends StatelessWidget {
                   Text(name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w800)),
+                      style: TextStyle(
+                          fontSize: 20,
+                          letterSpacing: context.ls(-0.2),
+                          fontWeight: FontWeight.w800)),
                   if (user.email != null)
                     Text(user.email!,
                         maxLines: 1,
@@ -323,13 +365,12 @@ class _AccountCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Text(
-                      premium ? 'PREMIUM' : 'FREE PLAN',
+                      premium ? l.profileBadgePremium : l.profileBadgeFree,
                       style: TextStyle(
                         fontSize: 11,
+                        letterSpacing: context.ls(0.6),
                         fontWeight: FontWeight.w800,
-                        color: premium
-                            ? const Color(0xFFB45309)
-                            : AppColors.textSecondary,
+                        color: premium ? _amber : AppColors.textSecondary,
                       ),
                     ),
                   ),
@@ -350,6 +391,7 @@ class _PremiumCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -364,6 +406,13 @@ class _PremiumCard extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.orange.withValues(alpha: 0.3),
+                blurRadius: 18,
+                offset: const Offset(0, 8),
+              ),
+            ],
           ),
           child: Row(
             children: [
@@ -374,16 +423,14 @@ class _PremiumCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(active ? 'Premium is active' : 'Upgrade to Premium',
+                    Text(active ? l.profilePremiumIsActive : l.profileUpgrade,
                         style: const TextStyle(
                             color: Colors.white,
                             fontSize: 17,
                             fontWeight: FontWeight.w800)),
-                    Text(
-                        active
-                            ? 'Thank you for your support'
-                            : 'All tones, missions and insights',
-                        style: const TextStyle(color: Colors.white70)),
+                    Text(active ? l.profileThanks : l.premiumBannerSub,
+                        style: const TextStyle(
+                            color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               ),
@@ -396,6 +443,8 @@ class _PremiumCard extends StatelessWidget {
   }
 }
 
+// ---------------- Group / Tile / Theme ----------------
+
 class _Group extends StatelessWidget {
   final String title;
   final List<Widget> children;
@@ -407,11 +456,11 @@ class _Group extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
           child: Text(title.toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 12,
-                  letterSpacing: 1.1,
+                  letterSpacing: context.ls(1.1),
                   fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary)),
         ),
@@ -433,11 +482,13 @@ class _Group extends StatelessWidget {
     );
   }
 }
+
 class _ThemeSelector extends ConsumerWidget {
   const _ThemeSelector();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final mode = ref.watch(themeModeProvider);
 
     Widget seg(ThemeMode m, IconData icon, String label) {
@@ -457,13 +508,19 @@ class _ThemeSelector extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon,
-                    size: 18, color: on ? Colors.white : AppColors.textSecondary),
+                    size: 18,
+                    color: on ? Colors.white : AppColors.textSecondary),
                 const SizedBox(width: 6),
-                Text(label,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: on ? Colors.white : AppColors.textSecondary)),
+                Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color:
+                              on ? Colors.white : AppColors.textSecondary)),
+                ),
               ],
             ),
           ),
@@ -475,9 +532,9 @@ class _ThemeSelector extends ConsumerWidget {
       padding: const EdgeInsets.all(8),
       child: Row(
         children: [
-          seg(ThemeMode.system, Icons.brightness_auto_rounded, 'System'),
-          seg(ThemeMode.light, Icons.light_mode_rounded, 'Light'),
-          seg(ThemeMode.dark, Icons.dark_mode_rounded, 'Dark'),
+          seg(ThemeMode.system, Icons.brightness_auto_rounded, l.themeSystem),
+          seg(ThemeMode.light, Icons.light_mode_rounded, l.themeLight),
+          seg(ThemeMode.dark, Icons.dark_mode_rounded, l.themeDark),
         ],
       ),
     );
@@ -519,7 +576,7 @@ class _Tile extends StatelessWidget {
       title: Text(title,
           style: TextStyle(
             fontWeight: FontWeight.w600,
-            color: destructive ? const Color(0xFFEF4444) : null,
+            color: destructive ? _red : null,
           )),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: trailing ??

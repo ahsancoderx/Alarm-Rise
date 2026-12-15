@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
+import '../../../core/widgets/language_picker.dart';
 import '../services/auth_service.dart';
 
 enum _Mode { signIn, register, forgot }
@@ -51,6 +53,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   Timer? _timer;
 
   bool get _working => _busy || _googleBusy;
+
+  AppL10n get _l => AppL10n.of(context);
 
   @override
   void initState() {
@@ -119,7 +123,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   void _showError(FirebaseAuthException e) {
-    final m = AuthService.message(e);
+    final m = AuthService.message(e, _l);
     if (m.isEmpty) return; // user ne khud cancel kiya
     setState(() {
       _error = m;
@@ -163,7 +167,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       if (mounted) _showError(e);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Something went wrong. Try again.');
+        setState(() => _error = _l.errorGeneric);
         _fail();
       }
     } finally {
@@ -186,7 +190,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       if (mounted) _showError(e);
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Something went wrong. Try again.');
+        setState(() => _error = _l.errorGeneric);
         _fail();
       }
     } finally {
@@ -199,13 +203,14 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
     setState(() => _busy = true);
     try {
       await AuthService.resetPassword(_email.text);
-      _snack('Reset link sent again.');
+      if (mounted) _snack(_l.authResetSentAgain);
       _startCooldown();
     } on FirebaseAuthException catch (e) {
-      final m = AuthService.message(e);
+      if (!mounted) return;
+      final m = AuthService.message(e, _l);
       if (m.isNotEmpty) _snack(m);
     } catch (_) {
-      _snack('Something went wrong. Try again.');
+      if (mounted) _snack(_l.errorGeneric);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -215,30 +220,30 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
   String? _vName(String? v) {
     final t = v?.trim() ?? '';
-    if (t.isEmpty) return 'Enter your name';
-    if (t.length < 2) return 'Name is too short';
+    if (t.isEmpty) return _l.authEnterName;
+    if (t.length < 2) return _l.authNameShort;
     return null;
   }
 
   String? _vEmail(String? v) {
     final t = v?.trim() ?? '';
-    if (t.isEmpty) return 'Enter your email';
-    if (!_emailRe.hasMatch(t)) return 'Enter a valid email';
+    if (t.isEmpty) return _l.authEnterEmail;
+    if (!_emailRe.hasMatch(t)) return _l.authInvalidEmail;
     return null;
   }
 
   String? _vPass(String? v) {
     final t = v ?? '';
-    if (t.isEmpty) return 'Enter your password';
+    if (t.isEmpty) return _l.authEnterPassword;
     if (_mode == _Mode.register && t.length < 6) {
-      return 'At least 6 characters';
+      return _l.authMin6;
     }
     return null;
   }
 
   String? _vConfirm(String? v) {
-    if ((v ?? '').isEmpty) return 'Confirm your password';
-    if (v != _pass.text) return 'Passwords do not match';
+    if ((v ?? '').isEmpty) return _l.authConfirmYourPassword;
+    if (v != _pass.text) return _l.authPasswordsMismatch;
     return null;
   }
 
@@ -264,7 +269,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   Widget _eye() => IconButton(
-        tooltip: _hide ? 'Show password' : 'Hide password',
+        tooltip: _hide ? _l.authShowPassword : _l.authHidePassword,
         icon: Icon(_hide
             ? Icons.visibility_off_outlined
             : Icons.visibility_outlined),
@@ -273,21 +278,23 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
   String get _title {
     if (_mode == _Mode.forgot) {
-      return _sent ? 'Check your inbox' : 'Reset password';
+      return _sent ? _l.authCheckInbox : _l.authResetPassword;
     }
-    return _mode == _Mode.register ? 'Create your account' : 'Welcome back';
+    return _mode == _Mode.register
+        ? _l.authCreateYourAccount
+        : _l.authWelcomeBack;
   }
 
   String get _subtitle {
     switch (_mode) {
       case _Mode.signIn:
-        return 'Sign in to continue your streak.';
+        return _l.authSubSignIn;
       case _Mode.register:
-        return 'Save your streak, XP and alarms safely.';
+        return _l.authSubRegister;
       case _Mode.forgot:
         return _sent
-            ? 'We sent a reset link to ${_email.text.trim()}'
-            : 'Enter your email and we will send you a reset link.';
+            ? _l.authSubSent(_email.text.trim())
+            : _l.authSubForgot;
     }
   }
 
@@ -305,11 +312,11 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   String get _cta {
     switch (_mode) {
       case _Mode.signIn:
-        return 'Sign in';
+        return _l.authSignIn;
       case _Mode.register:
-        return 'Create account';
+        return _l.authCreateAccount;
       case _Mode.forgot:
-        return 'Send reset link';
+        return _l.authSendResetLink;
     }
   }
 
@@ -383,7 +390,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       child: Padding(
         padding: const EdgeInsets.only(bottom: 14),
         child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
           decoration: BoxDecoration(
             color: _red.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(14),
@@ -401,7 +408,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               if (_errorCode == 'email-already-in-use')
                 TextButton(
                   onPressed: () => _setMode(_Mode.signIn),
-                  child: const Text('Sign in'),
+                  child: Text(_l.authSignIn),
                 ),
             ],
           ),
@@ -411,6 +418,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   Widget _form() {
+    final l = _l;
     final register = _mode == _Mode.register;
     final forgot = _mode == _Mode.forgot;
 
@@ -434,7 +442,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.name],
                   inputFormatters: [LengthLimitingTextInputFormatter(40)],
-                  decoration: _dec('Full name', Icons.person_outline_rounded),
+                  decoration:
+                      _dec(l.authFullName, Icons.person_outline_rounded),
                   validator: _vName,
                   onFieldSubmitted: (_) => _fEmail.requestFocus(),
                 ),
@@ -453,7 +462,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 FilteringTextInputFormatter.deny(RegExp(r'\s')),
                 LengthLimitingTextInputFormatter(100),
               ],
-              decoration: _dec('Email', Icons.mail_outline_rounded),
+              decoration: _dec(l.authEmail, Icons.mail_outline_rounded),
               validator: _vEmail,
               onFieldSubmitted: (_) =>
                   forgot ? _submit() : _fPass.requestFocus(),
@@ -476,7 +485,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                         : AutofillHints.password
                   ],
                   inputFormatters: [LengthLimitingTextInputFormatter(64)],
-                  decoration: _dec('Password', Icons.lock_outline_rounded,
+                  decoration: _dec(l.authPassword, Icons.lock_outline_rounded,
                       suffix: _eye()),
                   validator: _vPass,
                   onFieldSubmitted: (_) =>
@@ -507,7 +516,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                   autofillHints: const [AutofillHints.newPassword],
                   inputFormatters: [LengthLimitingTextInputFormatter(64)],
                   decoration: _dec(
-                      'Confirm password', Icons.verified_user_outlined),
+                      l.authConfirmPassword, Icons.verified_user_outlined),
                   validator: _vConfirm,
                   onFieldSubmitted: (_) => _submit(),
                 ),
@@ -517,10 +526,10 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
             _Collapse(
               show: _mode == _Mode.signIn,
               child: Align(
-                alignment: Alignment.centerRight,
+                alignment: AlignmentDirectional.centerEnd,
                 child: TextButton(
                   onPressed: _working ? null : () => _setMode(_Mode.forgot),
-                  child: const Text('Forgot password?'),
+                  child: Text(l.authForgotPassword),
                 ),
               ),
             ),
@@ -555,15 +564,16 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               child: Column(
                 children: [
                   const SizedBox(height: 18),
-                  const Row(
+                  Row(
                     children: [
-                      Expanded(child: Divider(color: AppColors.border)),
+                      const Expanded(child: Divider(color: AppColors.border)),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text('or',
-                            style: TextStyle(color: AppColors.textSecondary)),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(l.authOr,
+                            style: const TextStyle(
+                                color: AppColors.textSecondary)),
                       ),
-                      Expanded(child: Divider(color: AppColors.border)),
+                      const Expanded(child: Divider(color: AppColors.border)),
                     ],
                   ),
                   const SizedBox(height: 18),
@@ -595,16 +605,16 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                                       fontWeight: FontWeight.w800,
                                       fontSize: 14)),
                             ),
-                      label: const Text('Continue with Google',
-                          style: TextStyle(
+                      label: Text(l.authContinueGoogle,
+                          style: const TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w700)),
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'By continuing you agree to our Terms and Privacy Policy.',
+                  Text(
+                    l.authTerms,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                         fontSize: 12, color: AppColors.textSecondary),
                   ),
                 ],
@@ -618,7 +628,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                 child: TextButton.icon(
                   onPressed: _working ? null : () => _setMode(_Mode.signIn),
                   icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                  label: const Text('Back to sign in'),
+                  label: Text(l.authBackToSignIn),
                 ),
               ),
             ),
@@ -629,6 +639,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   Widget _sentView() {
+    final l = _l;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -644,14 +655,14 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               borderRadius: BorderRadius.circular(18),
               border: Border.all(color: _green.withValues(alpha: 0.35)),
             ),
-            child: const Row(
+            child: Row(
               children: [
-                Icon(Icons.check_circle_rounded, color: _green),
-                SizedBox(width: 12),
+                const Icon(Icons.check_circle_rounded, color: _green),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Open the email and tap the link to set a new password. Check spam if you do not see it.',
-                    style: TextStyle(fontSize: 13, height: 1.35),
+                    l.authSentInfo,
+                    style: const TextStyle(fontSize: 13, height: 1.35),
                   ),
                 ),
               ],
@@ -667,8 +678,9 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16)),
             ),
-            child: const Text('Back to sign in',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            child: Text(l.authBackToSignIn,
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w700)),
           ),
         ),
         const SizedBox(height: 8),
@@ -680,8 +692,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2))
               : Text(_cooldown > 0
-                  ? 'Resend link in ${_cooldown}s'
-                  : 'Resend link'),
+                  ? l.authResendIn(_cooldown)
+                  : l.authResend),
         ),
         TextButton(
           onPressed: _working
@@ -693,7 +705,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                     _cooldown = 0;
                   });
                 },
-          child: const Text('Use a different email'),
+          child: Text(l.authUseDifferentEmail),
         ),
       ],
     );
@@ -701,6 +713,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
+    final l = _l;
     final forgot = _mode == _Mode.forgot;
 
     return PopScope(
@@ -727,6 +740,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                       ? _setMode(_Mode.signIn)
                       : Navigator.of(context).pop(),
             ),
+            actions: const [LanguageButton()],
           ),
           body: SafeArea(
             child: SingleChildScrollView(
@@ -753,6 +767,8 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                         padding: const EdgeInsets.only(bottom: 20),
                         child: _ModeToggle(
                           register: _mode == _Mode.register,
+                          signInLabel: l.authSignIn,
+                          registerLabel: l.authRegister,
                           onChanged: (v) =>
                               _setMode(v ? _Mode.register : _Mode.signIn),
                         ),
@@ -825,8 +841,15 @@ class _Collapse extends StatelessWidget {
 
 class _ModeToggle extends StatelessWidget {
   final bool register;
+  final String signInLabel;
+  final String registerLabel;
   final ValueChanged<bool> onChanged;
-  const _ModeToggle({required this.register, required this.onChanged});
+  const _ModeToggle({
+    required this.register,
+    required this.signInLabel,
+    required this.registerLabel,
+    required this.onChanged,
+  });
 
   Widget _seg(String label, bool selected, VoidCallback onTap) {
     return Expanded(
@@ -860,7 +883,9 @@ class _ModeToggle extends StatelessWidget {
       child: Stack(
         children: [
           AnimatedAlign(
-            alignment: register ? Alignment.centerRight : Alignment.centerLeft,
+            alignment: register
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
             duration: const Duration(milliseconds: 280),
             curve: Curves.easeOutCubic,
             child: FractionallySizedBox(
@@ -876,8 +901,8 @@ class _ModeToggle extends StatelessWidget {
           ),
           Row(
             children: [
-              _seg('Sign in', !register, () => onChanged(false)),
-              _seg('Register', register, () => onChanged(true)),
+              _seg(signInLabel, !register, () => onChanged(false)),
+              _seg(registerLabel, register, () => onChanged(true)),
             ],
           ),
         ],
@@ -905,8 +930,9 @@ class _StrengthMeter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final level = _level;
-    const labels = ['', 'Too weak', 'Fair', 'Good', 'Strong'];
+    final labels = ['', l.strengthTooWeak, l.strengthFair, l.strengthGood, l.strengthStrong];
     final colors = [
       AppColors.border,
       _red,
@@ -926,7 +952,7 @@ class _StrengthMeter extends StatelessWidget {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 250),
                     height: 5,
-                    margin: EdgeInsets.only(right: i == 4 ? 0 : 5),
+                    margin: EdgeInsetsDirectional.only(end: i == 4 ? 0 : 5),
                     decoration: BoxDecoration(
                       color: i <= level ? color : AppColors.border,
                       borderRadius: BorderRadius.circular(3),
@@ -938,13 +964,13 @@ class _StrengthMeter extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         SizedBox(
-          width: 64,
+          width: 76,
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
             child: Text(
-              level == 0 ? 'Min 6 chars' : labels[level],
+              level == 0 ? l.strengthMin6 : labels[level],
               key: ValueKey(level),
-              textAlign: TextAlign.right,
+              textAlign: TextAlign.end,
               style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,

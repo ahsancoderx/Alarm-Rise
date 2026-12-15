@@ -3,6 +3,8 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../l10n/app_localizations.dart';
+
 final authStateProvider = StreamProvider<User?>(
   (ref) => FirebaseAuth.instance.userChanges(),
 );
@@ -46,10 +48,7 @@ class AuthService {
       if (e.code == GoogleSignInExceptionCode.canceled) {
         throw FirebaseAuthException(code: 'canceled'); // user ne khud band kiya
       }
-      throw FirebaseAuthException(
-        code: 'google-failed',
-        message: 'Google sign-in failed. Check SHA keys and try again.',
-      );
+      throw FirebaseAuthException(code: 'google-failed');
     }
   }
 
@@ -65,39 +64,40 @@ class AuthService {
     await _auth.currentUser?.delete();
   }
 
-  /// User ko dikhane wala message. Khali string = cancel, kuch dikhana nahi.
-  static String message(FirebaseAuthException e) {
+  /// User ko dikhane wala message (user ki language mein).
+  /// Khali string = cancel, kuch dikhana nahi.
+  static String message(FirebaseAuthException e, AppL10n l) {
     switch (e.code) {
       case 'canceled':
       case 'web-context-canceled':
       case 'popup-closed-by-user':
         return '';
       case 'invalid-email':
-        return 'That email address is not valid.';
+        return l.errInvalidEmail;
       case 'user-not-found':
       case 'wrong-password':
       case 'invalid-credential':
-        return 'Email or password is incorrect.';
+        return l.errWrongCredentials;
       case 'email-already-in-use':
-        return 'This email is already registered. Try signing in.';
+        return l.errEmailInUse;
       case 'weak-password':
-        return 'Password is too weak. Use at least 6 characters.';
+        return l.errWeakPassword;
       case 'network-request-failed':
-        return 'No internet connection.';
+        return l.errNoInternet;
       case 'too-many-requests':
-        return 'Too many attempts. Please try again later.';
+        return l.errTooManyAttempts;
       case 'requires-recent-login':
-        return 'For security, please sign in again and retry.';
-        case 'user-disabled':
-        return 'This account has been disabled.';
+        return l.errRecentLogin;
+      case 'user-disabled':
+        return l.errUserDisabled;
       case 'operation-not-allowed':
-        return 'This sign-in method is not enabled yet.';
+        return l.errOpNotAllowed;
       case 'account-exists-with-different-credential':
-        return 'An account already exists with this email. Try another sign-in method.';
+        return l.errDifferentCredential;
       case 'google-failed':
-        return 'Google sign-in failed. Please try again.';
+        return l.errGoogleFailed;
       default:
-        return e.message ?? 'Something went wrong. Try again.';
+        return l.errorGeneric;
     }
   }
 }
