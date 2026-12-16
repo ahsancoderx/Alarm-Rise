@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../data/models/alarm.dart';
 import '../providers/alarms_provider.dart';
 import 'alarm_edit_screen.dart';
@@ -23,21 +24,22 @@ class AlarmListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final alarms = ref.watch(alarmsProvider);
     final premium = ref.watch(isPremiumProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Alarms')),
-     floatingActionButton: FloatingActionButton.extended(
-  onPressed: () => Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (_) => const CategoryPickerScreen(),
-    ),
-  ),
-  icon: const Icon(Icons.add_rounded),
-  label: const Text('New alarm',
-      style: TextStyle(fontWeight: FontWeight.w700)),
-),
+      appBar: AppBar(title: Text(l.alarms)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const CategoryPickerScreen(),
+          ),
+        ),
+        icon: const Icon(Icons.add_rounded),
+        label: Text(l.newAlarm,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+      ),
       body: alarms.isEmpty
           ? const _EmptyState()
           : ListView.separated(
@@ -51,8 +53,8 @@ class AlarmListScreen extends ConsumerWidget {
                   key: ValueKey(alarm.id),
                   direction: DismissDirection.endToStart,
                   background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 24),
+                    alignment: AlignmentDirectional.centerEnd,
+                    padding: const EdgeInsetsDirectional.only(end: 24),
                     decoration: BoxDecoration(
                       color: Colors.red.shade400,
                       borderRadius: BorderRadius.circular(22),
@@ -107,7 +109,7 @@ class _AlarmCard extends StatelessWidget {
         onTap: onTap,
         onLongPress: onLongPress,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 10, 16),
           child: Row(
             children: [
               Container(
@@ -187,27 +189,29 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final l = context.l10n;
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(32),
+        padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            const Icon(
               Icons.alarm_add_rounded,
               size: 72,
               color: AppColors.orange,
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             Text(
-              'No alarms yet',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+              l.noAlarmsYet,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
-              'Tap "New alarm" to create your first one.',
+              l.noAlarmsHint,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
           ],
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../data/models/alarm_category.dart';
 import '../../premium/premium_providers.dart';
 import '../../premium/premium_screen.dart';
@@ -37,11 +38,12 @@ class CategoryPickerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     const items = AlarmCategory.values;
     final premium = ref.watch(isPremiumProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose alarm type')),
+      appBar: AppBar(title: Text(l.chooseAlarmType)),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -50,12 +52,12 @@ class CategoryPickerScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('What should wake you up?',
-                      style:
-                          TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                  Text(l.whatWakeYou,
+                      style: const TextStyle(
+                          fontSize: 22, fontWeight: FontWeight.w800)),
                   const SizedBox(height: 4),
-                  const Text('Pick a mission to dismiss your alarm.',
-                      style: TextStyle(color: AppColors.textSecondary)),
+                  Text(l.pickMission,
+                      style: const TextStyle(color: AppColors.textSecondary)),
                   if (!premium) ...[
                     const SizedBox(height: 14),
                     _ProHint(onTap: () => openPremium(context)),
@@ -140,15 +142,17 @@ class _ProHint extends StatelessWidget {
           ),
           border: Border.all(color: AppColors.gold.withValues(alpha: 0.45)),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            PremiumBadge(),
-            SizedBox(width: 10),
+            const PremiumBadge(),
+            const SizedBox(width: 10),
             Expanded(
-              child: Text('Missions with this tag need Premium.',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+              child: Text(context.l10n.proHint,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
             ),
-            Icon(Icons.chevron_right_rounded, color: AppColors.textSecondary),
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.textSecondary),
           ],
         ),
       ),
@@ -175,6 +179,7 @@ class _CategoryTileState extends State<_CategoryTile> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final c = widget.category;
     final locked = widget.locked;
 
@@ -203,8 +208,8 @@ class _CategoryTileState extends State<_CategoryTile> {
             child: Stack(
               children: [
                 // Halka rang ka gola, corner mein
-                Positioned(
-                  right: -26,
+                PositionedDirectional(
+                  end: -26,
                   top: -26,
                   child: Container(
                     width: 104,
@@ -238,7 +243,7 @@ class _CategoryTileState extends State<_CategoryTile> {
                       ),
                       const Spacer(),
                       Text(
-                        c.title,
+                        localizedCategoryTitle(l, c),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -246,7 +251,7 @@ class _CategoryTileState extends State<_CategoryTile> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        c.subtitle,
+                        localizedCategorySubtitle(l, c),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -258,8 +263,8 @@ class _CategoryTileState extends State<_CategoryTile> {
                   ),
                 ),
                 if (locked)
-                  const Positioned(
-                    right: 10,
+                  const PositionedDirectional(
+                    end: 10,
                     top: 10,
                     child: PremiumBadge(small: true),
                   ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/l10n_ext.dart';
 import 'fitness_tab.dart';
 import 'habits_tab.dart';
 import 'namaz_tab.dart';
@@ -8,16 +9,17 @@ class RoutineScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return DefaultTabController(
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Routine'),
-          bottom: const TabBar(
+          title: Text(l.navRoutine),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Habits'),
-              Tab(text: 'Fitness'),
-              Tab(text: 'Namaz'),
+              Tab(text: l.tabHabits),
+              Tab(text: l.tabFitness),
+              Tab(text: l.tabNamaz),
             ],
           ),
         ),

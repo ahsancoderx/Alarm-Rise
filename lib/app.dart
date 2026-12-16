@@ -8,6 +8,7 @@ import 'core/locale/locale_provider.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_provider.dart';
+import 'core/utils/l10n_ext.dart' show currentLocale;
 import 'core/widgets/splash_gate.dart';
 import 'features/alarms/providers/alarms_provider.dart';
 import 'l10n/app_localizations.dart';
@@ -67,6 +68,9 @@ class _RiseQuestAppState extends ConsumerState<RiseQuestApp>
   Widget build(BuildContext context) {
     final mode = ref.watch(themeModeProvider);
     final locale = ref.watch(localeProvider);
+
+    // Context ke baghair wali jagahon (notification, photo messages) ke liye
+    currentLocale = locale ?? WidgetsBinding.instance.platformDispatcher.locale;
 
     return MaterialApp.router(
       onGenerateTitle: (context) => AppL10n.of(context).appName,

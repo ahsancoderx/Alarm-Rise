@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../rewards/providers/rewards_providers.dart';
 import '../providers/habit_providers.dart';
 import '../widgets/habit_icons.dart';
@@ -17,38 +18,44 @@ class HabitsTab extends ConsumerWidget {
     m.clearSnackBars();
     m.showSnackBar(SnackBar(
       duration: const Duration(seconds: 1),
-      content: Text(done ? '+${h.habit.xp} XP' : 'Habit unchecked'),
+      content: Text(done
+          ? context.l10n.xpPlus(h.habit.xp)
+          : context.l10n.habitUnchecked),
     ));
   }
 
   Future<void> _confirmDelete(
-    BuildContext context, WidgetRef ref, HabitView h) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('Delete habit?'),
-      content: Text('"${h.habit.name}" and its history will be removed. '
-          'XP you already earned stays.'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.of(dialogContext).pop(true),
-          child: const Text('Delete'),
-        ),
-      ],
-    ),
-  );
+      BuildContext context, WidgetRef ref, HabitView h) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final l = dialogContext.l10n;
+        return AlertDialog(
+          title: Text(l.deleteHabitTitle),
+          content: Text(l.deleteHabitBody(
+              localizedHabitName(l, h.habit.icon, h.habit.name))),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.delete),
+            ),
+          ],
+        );
+      },
+    );
 
-  if (ok == true) {
-    await ref.read(rewardsServiceProvider).deleteHabit(h.habit.id);
+    if (ok == true) {
+      await ref.read(rewardsServiceProvider).deleteHabit(h.habit.id);
+    }
   }
-}
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final habits = ref.watch(habitViewsProvider);
     final today = ref.watch(todayKeyProvider);
     final done = habits.where((h) => h.doneOn(today)).length;
@@ -62,16 +69,16 @@ class HabitsTab extends ConsumerWidget {
           builder: (_) => const _AddHabitSheet(),
         ),
         icon: const Icon(Icons.add_rounded),
-        label: const Text('Add habit'),
+        label: Text(l.addHabit),
       ),
       body: habits.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(32),
+                padding: const EdgeInsets.all(32),
                 child: Text(
-                  'No habits yet. Tap "Add habit" to start building your routine.',
+                  l.noHabitsHint,
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.textSecondary),
+                  style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ),
             )
@@ -84,7 +91,7 @@ class HabitsTab extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Today: $done of ${habits.length} done',
+                        Text(l.habitsToday(done, habits.length),
                             style: const TextStyle(
                                 fontWeight: FontWeight.w700, fontSize: 16)),
                         const SizedBox(height: 10),
@@ -131,13 +138,14 @@ class _HabitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final h = view.habit;
     final done = view.doneOn(today);
     final streak = view.streak(today);
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+        padding: const EdgeInsetsDirectional.fromSTEB(16, 14, 8, 14),
         child: Column(
           children: [
             Row(
@@ -156,14 +164,14 @@ class _HabitCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(h.name,
+                      Text(localizedHabitName(l, h.icon, h.name),
                           style: const TextStyle(
                               fontWeight: FontWeight.w700, fontSize: 16)),
                       const SizedBox(height: 2),
                       Text(
                         streak > 0
-                            ? '$streak day streak  •  +${h.xp} XP'
-                            : '+${h.xp} XP',
+                            ? l.habitStreakXp(streak, h.xp)
+                            : l.xpPlus(h.xp),
                         style: const TextStyle(
                             color: AppColors.textSecondary, fontSize: 13),
                       ),
@@ -172,8 +180,8 @@ class _HabitCard extends StatelessWidget {
                 ),
                 PopupMenuButton<String>(
                   onSelected: (_) => onDelete(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'delete', child: Text(l.delete)),
                   ],
                 ),
                 GestureDetector(
@@ -223,7 +231,7 @@ class _WeekDots extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = DateTime.parse(today);
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsetsDirectional.only(end: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -233,7 +241,7 @@ class _WeekDots extends StatelessWidget {
               final done = view.days.contains(_key(d));
               return Column(
                 children: [
-                  Text('MTWTFSS'[d.weekday - 1],
+                  Text(weekdayNarrowOf(context.l10n, d),
                       style: const TextStyle(
                           fontSize: 10, color: AppColors.textSecondary)),
                   const SizedBox(height: 4),
@@ -289,6 +297,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Padding(
       padding: EdgeInsets.fromLTRB(
           20, 4, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
@@ -296,8 +305,9 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('New habit',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(l.newHabit,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           TextField(
             controller: _name,
@@ -305,7 +315,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             autofocus: true,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              hintText: 'e.g. Read 10 pages',
+              hintText: l.habitHint,
               filled: true,
               fillColor: AppColors.card,
               border: OutlineInputBorder(
@@ -323,9 +333,7 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
                 ChoiceChip(
                   label: Icon(e.value,
                       size: 20,
-                      color: _icon == e.key
-                          ? Colors.white
-                         : context.ink),
+                      color: _icon == e.key ? Colors.white : context.ink),
                   selected: _icon == e.key,
                   showCheckmark: false,
                   onSelected: (_) => setState(() => _icon = e.key),
@@ -338,12 +346,12 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             children: [
               for (final x in const [10, 15, 20, 30])
                 ChoiceChip(
-                  label: Text('+$x XP'),
+                  label: Text(l.xpPlus(x)),
                   selected: _xp == x,
                   showCheckmark: false,
                   labelStyle: TextStyle(
                       fontWeight: FontWeight.w600,
-                     color: _xp == x ? Colors.white : context.ink),
+                      color: _xp == x ? Colors.white : context.ink),
                   onSelected: (_) => setState(() => _xp = x),
                 ),
             ],
@@ -353,8 +361,9 @@ class _AddHabitSheetState extends ConsumerState<_AddHabitSheet> {
             height: 52,
             child: FilledButton(
               onPressed: _save,
-              child: const Text('Save habit',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+              child: Text(l.saveHabit,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 16)),
             ),
           ),
         ],

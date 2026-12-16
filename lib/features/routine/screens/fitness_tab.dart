@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../data/database/database_provider.dart';
 import '../../../data/models/fitness_exercise.dart';
 import '../../alarms/widgets/workout_picker.dart';
@@ -46,6 +47,7 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final stats = ref.watch(statsProvider);
     final premium = ref.watch(isPremiumProvider);
     final freeLeft = ref.watch(freeWorkoutsLeftProvider);
@@ -66,13 +68,13 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('${stats.workouts} workouts completed',
+                      Text(l.workoutsCompleted(stats.workouts),
                           style: const TextStyle(
                               fontWeight: FontWeight.w700, fontSize: 16)),
                       const SizedBox(height: 2),
-                      const Text(
-                        'XP is given for your first 3 workouts each day.',
-                        style: TextStyle(
+                      Text(
+                        l.workoutXpNote,
+                        style: const TextStyle(
                             color: AppColors.textSecondary, fontSize: 13),
                       ),
                     ],
@@ -85,8 +87,9 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
         const SizedBox(height: 20),
         Row(
           children: [
-            const Text('Quick workout',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            Text(l.quickWorkout,
+                style: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w700)),
             if (locked) ...[
               const SizedBox(width: 8),
               const PremiumBadge(),
@@ -97,8 +100,8 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
           const SizedBox(height: 4),
           Text(
             freeLeft > 0
-                ? '$freeLeft of $freeWorkoutLimit free workouts left'
-                : 'Free workouts used up. Go Premium to continue.',
+                ? l.freeWorkoutsLeft(freeLeft, freeWorkoutLimit)
+                : l.freeWorkoutsUsedUp,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -123,7 +126,9 @@ class _FitnessTabState extends ConsumerState<FitnessTab> {
             onPressed: () => _start(premium, freeLeft),
             icon: Icon(locked ? Icons.lock_rounded : Icons.play_arrow_rounded),
             label: Text(
-              locked ? 'Unlock Quick Workout' : 'Start ${_exercise.title}',
+              locked
+                  ? l.unlockQuickWorkout
+                  : l.startExercise(localizedExerciseTitle(l, _exercise)),
               style:
                   const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),

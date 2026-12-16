@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../data/models/alarm_category.dart';
 import '../../../data/models/fitness_exercise.dart';
 import 'alarm_edit_screen.dart';
@@ -9,8 +10,9 @@ class ExercisePickerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Choose exercise')),
+      appBar: AppBar(title: Text(l.chooseExercise)),
       body: ListView.separated(
         padding: const EdgeInsets.all(20),
         itemCount: FitnessExercise.values.length,
@@ -46,7 +48,7 @@ class ExercisePickerScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(e.title,
+                          Text(localizedExerciseTitle(l, e),
                               style: const TextStyle(
                                   fontSize: 17, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 2),

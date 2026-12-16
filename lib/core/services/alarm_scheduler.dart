@@ -1,8 +1,9 @@
-
 import 'package:alarm/alarm.dart' as plugin;
 import '../../data/models/alarm.dart';
+import '../utils/l10n_ext.dart';
 import 'tone_catalog.dart';
 import '../../data/models/alarm_category.dart';
+
 class AlarmScheduler {
   static Future<void> init() => plugin.Alarm.init();
 
@@ -30,7 +31,9 @@ class AlarmScheduler {
     final when = nextOccurrence(a);
     if (when == null) return;
 
-    final title = a.label.isNotEmpty ? a.label : a.category.title;
+    final l = currentL10n;
+    final title =
+        a.label.isNotEmpty ? a.label : localizedCategoryTitle(l, a.category);
     final audio = await ToneCatalog.resolve(a.tone);
 
     await plugin.Alarm.set(
@@ -62,7 +65,7 @@ class AlarmScheduler {
 
         notificationSettings: plugin.NotificationSettings(
           title: title,
-          body: 'Complete your mission to stop the alarm.',
+          body: l.alarmNotifBody,
 
           // Notification swipe karne par alarm band nahi hoga.
           androidStopAlarmOnDismiss: false,

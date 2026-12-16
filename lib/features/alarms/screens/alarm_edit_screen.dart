@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../data/models/alarm.dart';
 import '../../../data/models/alarm_category.dart';
 import '../providers/alarms_provider.dart';
@@ -27,8 +29,6 @@ class AlarmEditScreen extends ConsumerStatefulWidget {
 }
 
 class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
-  static const _dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
   late AlarmCategory _category;
   late TimeOfDay _time;
   late Set<int> _days;
@@ -60,8 +60,8 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     _huntItem = a?.huntItemId ?? '';
     _exercise = a?.workout ?? widget.exercise ?? FitnessExercise.squats;
     _reps = _category == AlarmCategory.typing
-    ? typingLines(a?.reps ?? 2)
-    : (a?.reps ?? _exercise.defaultReps);
+        ? typingLines(a?.reps ?? 2)
+        : (a?.reps ?? _exercise.defaultReps);
   }
 
   @override
@@ -75,7 +75,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     if (picked != null) setState(() => _time = picked);
   }
 
-    Future<void> _pickTone() async {
+  Future<void> _pickTone() async {
     final picked = await Navigator.of(context).push<String>(
       MaterialPageRoute(
         builder: (_) => TonePickerScreen(selected: _tone),
@@ -83,66 +83,66 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     );
     if (picked != null) setState(() => _tone = picked);
   }
-  
 
   static final _cameraCategories = {
     AlarmCategory.face,
     AlarmCategory.fitness,
     AlarmCategory.sky,
     AlarmCategory.room,
-    
   };
   static const _premiumCategories = {
-  AlarmCategory.fitness,
-  AlarmCategory.hunt,
-  AlarmCategory.sky,
-};
+    AlarmCategory.fitness,
+    AlarmCategory.hunt,
+    AlarmCategory.sky,
+  };
+
   Future<void> _save() async {
-  // Premium checks (pehle, taake free user ko foran Premium screen mile)
-  if (_premiumCategories.contains(_category) &&
-      !requirePremium(context, ref)) {
-    return;
-  }
-  if (isPremiumTonePath(_tone) && !requirePremium(context, ref)) {
-    return;
+    // Premium checks (pehle, taake free user ko foran Premium screen mile)
+    if (_premiumCategories.contains(_category) &&
+        !requirePremium(context, ref)) {
+      return;
+    }
+    if (isPremiumTonePath(_tone) && !requirePremium(context, ref)) {
+      return;
+    }
+
+    if (_category == AlarmCategory.room && _refPhoto.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.takeRefPhotoFirst)),
+      );
+      return;
+    }
+    if (_cameraCategories.contains(_category)) {
+      await Permission.camera.request(); // subah ke waqt popup na aaye
+      if (!mounted) return;
+    }
+
+    final notifier = ref.read(alarmsProvider.notifier);
+    notifier.save(Alarm(
+      id: widget.alarm?.id ?? notifier.nextId(),
+      hour: _time.hour,
+      minute: _time.minute,
+      days: _days,
+      category: _category,
+      tone: _tone,
+      vibrate: _vibrate,
+      label: _label.text.trim(),
+      enabled: widget.alarm?.enabled ?? true,
+      referencePhoto: _refPhoto,
+      referenceLabels: _category == AlarmCategory.hunt ? _huntItem : _refLabels,
+      exercise: _exercise.name,
+      reps: _reps,
+    ));
+    Navigator.of(context).pop();
   }
 
-  if (_category == AlarmCategory.room && _refPhoto.isEmpty) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-          content: Text('Take a reference photo of your spot first')),
-    );
-    return;
-  }
-  if (_cameraCategories.contains(_category)) {
-    await Permission.camera.request(); // subah ke waqt popup na aaye
-    if (!mounted) return;
-  }
-
-  final notifier = ref.read(alarmsProvider.notifier);
-  notifier.save(Alarm(
-    id: widget.alarm?.id ?? notifier.nextId(),
-    hour: _time.hour,
-    minute: _time.minute,
-    days: _days,
-    category: _category,
-    tone: _tone,
-    vibrate: _vibrate,
-    label: _label.text.trim(),
-    enabled: widget.alarm?.enabled ?? true,
-    referencePhoto: _refPhoto,
-    referenceLabels: _category == AlarmCategory.hunt ? _huntItem : _refLabels,
-    exercise: _exercise.name,
-    reps: _reps,
-  ));
-  Navigator.of(context).pop();
-}
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final preview = Alarm(id: 0, hour: _time.hour, minute: _time.minute);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Edit alarm' : 'New alarm')),
+      appBar: AppBar(title: Text(_isEdit ? l.editAlarm : l.newAlarm)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -162,16 +162,16 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                     Icon(_category.icon, color: _category.color, size: 18),
                     const SizedBox(width: 8),
                     Text(
-                      _category.title,
+                      localizedCategoryTitle(l, _category),
                       style: TextStyle(
                         color: _category.color,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     if (_premiumCategories.contains(_category)) ...[
-  const SizedBox(width: 10),
-  const PremiumBadge(),
-],
+                      const SizedBox(width: 10),
+                      const PremiumBadge(),
+                    ],
                   ],
                 ),
               ),
@@ -196,7 +196,6 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                         fontSize: 72,
                         fontWeight: FontWeight.w800,
                         height: 1,
-                  
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -216,19 +215,21 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
               ),
             ),
           ),
-          
 
           // Repeat
           const SizedBox(height: 24),
-          const _SectionTitle('Repeat'),
+          _SectionTitle(l.repeat),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: List.generate(7, (i) {
               final day = i + 1;
               final selected = _days.contains(day);
+              // 2024-01-01 Monday tha, is liye day 1..7 = Mon..Sun
+              final name =
+                  DateFormat.E(l.localeName).format(DateTime(2024, 1, day));
               return FilterChip(
-                label: Text(_dayLabels[i]),
+                label: Text(name),
                 selected: selected,
                 showCheckmark: false,
                 labelStyle: TextStyle(
@@ -248,7 +249,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
           ),
           if (_category == AlarmCategory.room) ...[
             const SizedBox(height: 24),
-            const _SectionTitle('Reference spot'),
+            _SectionTitle(l.referenceSpot),
             ReferencePhotoPicker(
               path: _refPhoto,
               onPicked: (path, labels) => setState(() {
@@ -259,7 +260,7 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
           ],
           if (_category == AlarmCategory.fitness) ...[
             const SizedBox(height: 24),
-            const _SectionTitle('Workout'),
+            _SectionTitle(l.workout),
             WorkoutPicker(
               exercise: _exercise,
               reps: _reps,
@@ -275,37 +276,37 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
             ),
           ],
           if (_category == AlarmCategory.typing) ...[
-  const SizedBox(height: 24),
-  const _SectionTitle('Typing lines'),
-  Wrap(
-    spacing: 8,
-    children: [
-      for (final n in const [1, 2, 3, 5])
-        ChoiceChip(
-          label: Text('$n ${n == 1 ? 'line' : 'lines'}'),
-          selected: _reps == n,
-          onSelected: (_) => setState(() => _reps = n),
-        ),
-    ],
-  ),
-  const SizedBox(height: 6),
-  const Text(
-    'Lines match the time of your alarm.',
-    style: TextStyle(color: AppColors.textSecondary),
-  ),
-],
+            const SizedBox(height: 24),
+            _SectionTitle(l.typingLines),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final n in const [1, 2, 3, 5])
+                  ChoiceChip(
+                    label: Text(l.linesCount(n)),
+                    selected: _reps == n,
+                    onSelected: (_) => setState(() => _reps = n),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              l.linesMatchTime,
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
+          ],
           // Tone and vibration
           const SizedBox(height: 24),
-          const _SectionTitle('Sound'),
+          _SectionTitle(l.sound),
           Card(
             child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.music_note_rounded,
                       color: AppColors.orange),
-                  title: const Text('Alarm tone',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(ToneCatalog.displayName(_tone)),
+                  title: Text(l.alarmTone,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(localizedToneNameByPath(l, _tone)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _pickTone,
                 ),
@@ -313,8 +314,8 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                 SwitchListTile(
                   secondary: const Icon(Icons.vibration_rounded,
                       color: AppColors.orange),
-                  title: const Text('Vibration',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
+                  title: Text(l.vibration,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
                   value: _vibrate,
                   onChanged: (v) => setState(() => _vibrate = v),
                 ),
@@ -324,12 +325,12 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
 
           // Label
           const SizedBox(height: 24),
-          const _SectionTitle('Label'),
+          _SectionTitle(l.label),
           TextField(
             controller: _label,
             maxLength: 30,
             decoration: InputDecoration(
-              hintText: 'e.g. Fajr, Gym, College',
+              hintText: l.labelHint,
               filled: true,
               fillColor: AppColors.card,
               border: OutlineInputBorder(
@@ -352,9 +353,10 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16)),
               ),
-              child: const Text(
-                'Save alarm',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              child: Text(
+                l.saveAlarm,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
               ),
             ),
           ),

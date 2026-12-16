@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/rewards_logic.dart';
 import '../../../data/database/app_database.dart';
 import '../../../data/database/database_provider.dart';
@@ -24,27 +25,39 @@ import '../widgets/dashboard_widgets.dart';
 
 const _green = Color(0xFF16A34A);
 
-const _tabDefs = <String, TabItem>{
-  'overview': TabItem('Overview', Icons.dashboard_rounded, AppColors.orange),
-  'alarms': TabItem('Alarms', Icons.alarm_rounded, AppColors.orange),
-  'habits': TabItem('Habits', Icons.checklist_rounded, _green),
-  'fitness':
-      TabItem('Fitness', Icons.fitness_center_rounded, Color(0xFFEF4444)),
-  'prayers': TabItem('Prayers', Icons.mosque_rounded, _green),
-};
+TabItem _tabItem(AppL10n l, String id, {bool pro = false}) {
+  switch (id) {
+    case 'alarms':
+      return TabItem(l.tabAlarms, Icons.alarm_rounded, AppColors.orange,
+          pro: pro);
+    case 'habits':
+      return TabItem(l.tabHabits, Icons.checklist_rounded, _green, pro: pro);
+    case 'fitness':
+      return TabItem(
+          l.tabFitness, Icons.fitness_center_rounded, const Color(0xFFEF4444),
+          pro: pro);
+    case 'prayers':
+      return TabItem(l.tabPrayers, Icons.mosque_rounded, _green, pro: pro);
+    default:
+      return TabItem(
+          l.tabOverview, Icons.dashboard_rounded, AppColors.orange,
+          pro: pro);
+  }
+}
 
 /// Ye tabs sirf premium ke liye hain.
 const _proTabs = {'habits', 'fitness', 'prayers'};
 
-String _fmtMinutes(num m) {
+String _fmtMinutes(AppL10n l, num m) {
   final total = m.round();
   final h24 = (total ~/ 60) % 24;
   final h = h24 % 12 == 0 ? 12 : h24 % 12;
   final min = (total % 60).toString().padLeft(2, '0');
-  return '$h:$min ${h24 < 12 ? 'AM' : 'PM'}';
+  return '$h:$min ${h24 < 12 ? l.am : l.pm}';
 }
 
-String _fmtClock(DateTime t) => _fmtMinutes(t.hour * 60 + t.minute);
+String _fmtClock(AppL10n l, DateTime t) =>
+    _fmtMinutes(l, t.hour * 60 + t.minute);
 
 Color _missionColor(String title) {
   for (final c in AlarmCategory.values) {
@@ -101,10 +114,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     }
     await ref.read(cloudSyncProvider.notifier).sync(full: true);
     if (!mounted) return;
+    final l = context.l10n;
     final msg = switch (ref.read(cloudSyncProvider).status) {
-      SyncStatus.done => 'Backed up to your account.',
-      SyncStatus.needsSignIn => 'Sign in from Profile to back up your data.',
-      SyncStatus.error => 'Backup failed. Check your connection.',
+      SyncStatus.done => l.backupDone,
+      SyncStatus.needsSignIn => l.backupSignIn,
+      SyncStatus.error => l.backupFailed,
       _ => null,
     };
     if (msg != null) {
@@ -138,6 +152,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final todayKey = ref.watch(todayKeyProvider);
     final today = DateTime.parse(todayKey);
     final stats = ref.watch(statsProvider);
@@ -155,6 +170,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         : _period;
 
     final d = buildDashboard(
+      l: l,
       events: events,
       habits: habits,
       prayers: allPrayers,
@@ -163,7 +179,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       today: today,
       streak: stats.streak,
     );
-    final label = rangeLabel(period, d.range, today);
+    final label = rangeLabel(l, period, d.range, today);
     final canNext = d.range.end.isBefore(today);
 
     final ids = [
@@ -194,31 +210,24 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         break;
       case 'habits':
         items = [
-          r(gate('Habit analytics',
-              'See how consistent you are with every habit.',
-              _HabitsCard(d: d)))
+          r(gate(l.gateHabitsTitle, l.gateHabitsSub, _HabitsCard(d: d)))
         ];
         break;
       case 'fitness':
         items = [
-          r(gate('Fitness analytics',
-              'Track reps, workouts and gym alarms over time.',
-              _FitnessCard(d: d)))
+          r(gate(l.gateFitnessTitle, l.gateFitnessSub, _FitnessCard(d: d)))
         ];
         break;
       case 'prayers':
         items = [
-          r(gate('Prayer analytics',
-              'Follow your prayer consistency day by day.',
-              _PrayerCard(d: d)))
+          r(gate(l.gatePrayersTitle, l.gatePrayersSub, _PrayerCard(d: d)))
         ];
         break;
       default:
         items = [
           r(_HeroCard(d: d, stats: stats, label: label)),
           r(_KpiGrid(d: d)),
-          r(gate('Smart insights',
-              'See what is improving and what needs attention.',
+          r(gate(l.gateInsightsTitle, l.gateInsightsSub,
               _InsightsCard(insights: d.insights))),
           if (period == DashPeriod.day)
             r(_TimelineCard(d: d))
@@ -229,8 +238,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               onSelect: (idx) =>
                   setState(() => _selected = _selected == idx ? null : idx),
             )),
-            r(gate('Activity map',
-                'Spot your strongest days at a glance.',
+            r(gate(l.gateActivityTitle, l.gateActivitySub,
                 _CalendarCard(
                   d: d,
                   todayKey: todayKey,
@@ -248,11 +256,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       appBar: AppBar(
         title: GestureDetector(
           onLongPress: kDebugMode ? _demoMenu : null,
-          child: const Text('Dashboard'),
+          child: Text(l.dashboardTitle),
         ),
         actions: [
           IconButton(
-            tooltip: 'Guide',
+            tooltip: l.guide,
             icon: const Icon(Icons.help_outline_rounded),
             onPressed: _showGuide,
           ),
@@ -307,12 +315,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 SectionTabs(
                   items: [
                     for (final k in ids)
-                      TabItem(
-                        _tabDefs[k]!.label,
-                        _tabDefs[k]!.icon,
-                        _tabDefs[k]!.color,
-                        pro: !premium && _proTabs.contains(k),
-                      ),
+                      _tabItem(l, k, pro: !premium && _proTabs.contains(k)),
                   ],
                   selected: tabIndex,
                   onChanged: (v) => setState(() {
@@ -384,7 +387,7 @@ class _CloudAction extends StatelessWidget {
           };
 
     return IconButton(
-      tooltip: 'Cloud backup',
+      tooltip: context.l10n.cloudBackup,
       onPressed: onTap,
       icon: Stack(
         clipBehavior: Clip.none,
@@ -397,8 +400,8 @@ class _CloudAction extends StatelessWidget {
             ),
           ),
           if (!premium)
-            const Positioned(
-              right: -12,
+            const PositionedDirectional(
+              end: -12,
               top: -9,
               child: PremiumBadge(small: true),
             ),
@@ -418,6 +421,7 @@ class _HeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -454,7 +458,7 @@ class _HeroCard extends StatelessWidget {
                       fontWeight: FontWeight.w800),
                 ),
                 Text(
-                  d.period == DashPeriod.day ? 'alarm' : 'wake-ups',
+                  d.period == DashPeriod.day ? l.heroAlarm : l.heroWakeups,
                   style: const TextStyle(color: Colors.white60, fontSize: 11),
                 ),
               ],
@@ -503,7 +507,7 @@ class _HeroCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        '${stats.streak} day streak · best ${stats.bestStreak}',
+                        l.streakBest(stats.streak, stats.bestStreak),
                         style: const TextStyle(
                             color: Colors.white70, fontSize: 12),
                       ),
@@ -525,6 +529,7 @@ class _KpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Column(
       children: [
         Row(
@@ -535,7 +540,7 @@ class _KpiGrid extends StatelessWidget {
                 color: AppColors.orange,
                 value: d.alarms,
                 prev: d.prevAlarms,
-                label: 'Alarms done',
+                label: l.kpiAlarmsDone,
               ),
             ),
             const SizedBox(width: 12),
@@ -545,7 +550,7 @@ class _KpiGrid extends StatelessWidget {
                 color: _green,
                 value: d.habitChecks,
                 prev: d.prevHabitChecks,
-                label: 'Habit check-ins',
+                label: l.kpiHabitCheckIns,
               ),
             ),
           ],
@@ -559,8 +564,8 @@ class _KpiGrid extends StatelessWidget {
                 color: const Color(0xFFEF4444),
                 value: d.workouts,
                 prev: d.prevWorkouts,
-                label: 'Workouts',
-                sub: '${fmtNum(d.reps)} reps',
+                label: l.kpiWorkouts,
+                sub: l.repsCount(fmtNum(d.reps)),
               ),
             ),
             const SizedBox(width: 12),
@@ -570,7 +575,7 @@ class _KpiGrid extends StatelessWidget {
                 color: AppColors.gold,
                 value: d.coins,
                 prev: d.prevCoins,
-                label: 'Coins earned',
+                label: l.kpiCoins,
               ),
             ),
           ],
@@ -647,7 +652,7 @@ class _InsightsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DashCard(
-      title: 'Insights',
+      title: context.l10n.insightsTitle,
       icon: Icons.auto_awesome_rounded,
       color: const Color(0xFF8B5CF6),
       trailing: const PremiumBadge(small: true),
@@ -683,15 +688,15 @@ class _XpChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final sel = selected;
     final info = sel == null
         ? null
-        : '${weekdayShort[d.points[sel].date.weekday - 1]}, '
-            '${d.points[sel].date.day} ${monthShort[d.points[sel].date.month - 1]}'
-            ' · ${fmtNum(d.points[sel].xp)} XP';
+        : '${l.dateLine(weekdayShortOf(l, d.points[sel].date), d.points[sel].date.day, monthShortOf(l, d.points[sel].date))}'
+            ' · ${l.xpAmount(fmtNum(d.points[sel].xp))}';
 
     return DashCard(
-      title: 'XP per day',
+      title: l.xpPerDay,
       icon: Icons.bar_chart_rounded,
       color: AppColors.gold,
       trailing: AnimatedSwitcher(
@@ -723,7 +728,7 @@ class _CalendarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DashCard(
-      title: 'Activity',
+      title: context.l10n.activityTitle,
       icon: Icons.calendar_month_rounded,
       color: const Color(0xFF0EA5E9),
       trailing: const PremiumBadge(small: true),
@@ -753,14 +758,15 @@ class _TimelineCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final list = d.events;
     return DashCard(
-      title: 'Timeline',
+      title: l.timelineTitle,
       icon: Icons.timeline_rounded,
       color: const Color(0xFF0EA5E9),
       child: list.isEmpty
-          ? const Text('Nothing recorded on this day yet.',
-              style: TextStyle(color: AppColors.textSecondary))
+          ? Text(l.nothingRecorded,
+              style: const TextStyle(color: AppColors.textSecondary))
           : Column(
               children: [
                 for (var i = 0; i < list.length; i++)
@@ -772,7 +778,7 @@ class _TimelineCard extends StatelessWidget {
                           width: 64,
                           child: Padding(
                             padding: const EdgeInsets.only(top: 8),
-                            child: Text(_fmtClock(list[i].createdAt),
+                            child: Text(_fmtClock(l, list[i].createdAt),
                                 style: const TextStyle(
                                     fontSize: 12,
                                     color: AppColors.textSecondary)),
@@ -801,14 +807,18 @@ class _TimelineCard extends StatelessWidget {
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsets.only(top: 6, bottom: 16),
-                            child: Text(list[i].title,
+                            child: Text(
+                                list[i].kind == 'alarm'
+                                    ? localizedCategoryByEnglishTitle(
+                                        l, list[i].title)
+                                    : list[i].title,
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600)),
                           ),
                         ),
                         Padding(
                           padding: const EdgeInsets.only(top: 6),
-                          child: Text('+${list[i].xp} XP',
+                          child: Text(l.xpPlus(list[i].xp),
                               style: const TextStyle(
                                   color: AppColors.gold,
                                   fontWeight: FontWeight.w700)),
@@ -850,12 +860,13 @@ class _AlarmCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     const big = TextStyle(fontSize: 18, fontWeight: FontWeight.w800);
     final maxMission =
         d.missions.fold<int>(1, (m, e) => e.count > m ? e.count : m);
 
     return DashCard(
-      title: 'Alarms & wake-up',
+      title: l.alarmsWakeup,
       icon: Icons.alarm_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -863,32 +874,33 @@ class _AlarmCard extends StatelessWidget {
           Row(
             children: [
               _MiniStat(
-                  label: 'Average',
+                  label: l.average,
                   value: Text(
-                      d.avgWake == null ? '--' : _fmtMinutes(d.avgWake!),
+                      d.avgWake == null ? '--' : _fmtMinutes(l, d.avgWake!),
                       style: big)),
               _MiniStat(
-                  label: 'Earliest',
+                  label: l.earliest,
                   value: Text(
-                      d.earliest == null ? '--' : _fmtMinutes(d.earliest!),
+                      d.earliest == null ? '--' : _fmtMinutes(l, d.earliest!),
                       style: big)),
               _MiniStat(
-                  label: 'Latest',
-                  value: Text(d.latest == null ? '--' : _fmtMinutes(d.latest!),
+                  label: l.latest,
+                  value: Text(
+                      d.latest == null ? '--' : _fmtMinutes(l, d.latest!),
                       style: big)),
             ],
           ),
           const SizedBox(height: 18),
-          const Text('Missions completed',
-              style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(l.missionsCompleted,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 10),
           if (d.missions.isEmpty)
-            const Text('No missions yet.',
-                style: TextStyle(color: AppColors.textSecondary))
+            Text(l.noMissionsYet,
+                style: const TextStyle(color: AppColors.textSecondary))
           else
             for (final m in d.missions)
               LabeledBar(
-                label: m.name,
+                label: localizedCategoryByEnglishTitle(l, m.name),
                 value: m.count / maxMission,
                 trailing: '${m.count}',
                 color: _missionColor(m.name),
@@ -905,28 +917,29 @@ class _HabitsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return DashCard(
-      title: 'Habits',
+      title: l.habitsTitle,
       icon: Icons.checklist_rounded,
       color: _green,
-      trailing: Text('${d.habitChecks} check-ins',
+      trailing: Text(l.checkInsCount(d.habitChecks),
           style: const TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppColors.textSecondary)),
       child: d.habits.isEmpty
-          ? const Text('No habits yet.',
-              style: TextStyle(color: AppColors.textSecondary))
+          ? Text(l.noHabitsYet,
+              style: const TextStyle(color: AppColors.textSecondary))
           : Column(
               children: [
                 for (final h in d.habits)
                   LabeledBar(
                     icon: habitIcon(h.habit.icon),
-                    label: h.habit.name,
+                    label: localizedHabitName(l, h.habit.icon, h.habit.name),
                     value: h.rate,
                     color: _green,
                     trailing: h.possible == 0
-                        ? 'New'
+                        ? l.labelNew
                         : '${(h.rate * 100).round()}%  ·  ${h.done}/${h.possible}',
                   ),
               ],
@@ -941,6 +954,7 @@ class _FitnessCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     const big = TextStyle(fontSize: 20, fontWeight: FontWeight.w800);
     final gymAlarms = d.missions
         .where((m) => m.name == AlarmCategory.fitness.title)
@@ -949,7 +963,7 @@ class _FitnessCard extends StatelessWidget {
         d.exercises.fold<int>(1, (m, e) => e.count > m ? e.count : m);
 
     return DashCard(
-      title: 'Fitness',
+      title: l.fitnessTitle,
       icon: Icons.fitness_center_rounded,
       color: const Color(0xFFEF4444),
       child: Column(
@@ -958,27 +972,27 @@ class _FitnessCard extends StatelessWidget {
           Row(
             children: [
               _MiniStat(
-                  label: 'Workouts',
+                  label: l.kpiWorkouts,
                   value: CountUp(value: d.workouts, style: big)),
               _MiniStat(
-                  label: 'Total reps',
+                  label: l.totalReps,
                   value: CountUp(value: d.reps, style: big)),
               _MiniStat(
-                  label: 'Gym alarms',
+                  label: l.gymAlarms,
                   value: CountUp(value: gymAlarms, style: big)),
             ],
           ),
           const SizedBox(height: 18),
           if (d.exercises.isEmpty)
-            const Text('No workouts yet.',
-                style: TextStyle(color: AppColors.textSecondary))
+            Text(l.noWorkoutsYet,
+                style: const TextStyle(color: AppColors.textSecondary))
           else
             for (final e in d.exercises)
               LabeledBar(
-                label: e.name,
+                label: localizedExerciseByEnglishTitle(l, e.name),
                 value: e.count / maxReps,
                 color: const Color(0xFFEF4444),
-                trailing: '${e.count} reps · ${e.extra}x',
+                trailing: l.repsSessions(e.count, e.extra),
               ),
         ],
       ),
@@ -990,19 +1004,19 @@ class _PrayerCard extends StatelessWidget {
   final DashboardData d;
   const _PrayerCard({required this.d});
 
-  static const _names = {
-    'fajr': 'Fajr',
-    'dhuhr': 'Dhuhr',
-    'asr': 'Asr',
-    'maghrib': 'Maghrib',
-    'isha': 'Isha',
-  };
-
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
+    final names = {
+      'fajr': l.prayerFajr,
+      'dhuhr': l.prayerDhuhr,
+      'asr': l.prayerAsr,
+      'maghrib': l.prayerMaghrib,
+      'isha': l.prayerIsha,
+    };
     final p = d.prayer;
     return DashCard(
-      title: 'Prayers',
+      title: l.prayersTitle,
       icon: Icons.mosque_rounded,
       color: _green,
       child: Row(
@@ -1024,7 +1038,7 @@ class _PrayerCard extends StatelessWidget {
           Expanded(
             child: Column(
               children: [
-                for (final e in _names.entries)
+                for (final e in names.entries)
                   LabeledBar(
                     label: e.value,
                     value: d.elapsed == 0

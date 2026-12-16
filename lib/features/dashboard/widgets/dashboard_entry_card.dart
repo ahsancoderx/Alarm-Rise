@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/rewards_logic.dart';
 import '../../../data/database/app_database.dart';
 import '../../rewards/providers/rewards_providers.dart';
@@ -12,6 +13,7 @@ class DashboardEntryCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final events = ref.watch(xpEventsProvider).value ?? const <XpEventRow>[];
     final today = DateTime.parse(ref.watch(todayKeyProvider));
 
@@ -38,22 +40,22 @@ class DashboardEntryCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Your progress',
-                        style: TextStyle(
+                    Text(l.yourProgress,
+                        style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 4),
-                    Text('Last 7 days · ${fmtNum(total)} XP',
+                    Text(l.last7Days(fmtNum(total)),
                         style: const TextStyle(
                             color: AppColors.textSecondary, fontSize: 13)),
                     const SizedBox(height: 10),
-                    const Row(
+                    Row(
                       children: [
-                        Text('View full report',
-                            style: TextStyle(
+                        Text(l.viewFullReport,
+                            style: const TextStyle(
                                 color: AppColors.orange,
                                 fontWeight: FontWeight.w700)),
-                        SizedBox(width: 4),
-                        Icon(Icons.arrow_forward_rounded,
+                        const SizedBox(width: 4),
+                        const Icon(Icons.arrow_forward_rounded,
                             size: 16, color: AppColors.orange),
                       ],
                     ),
@@ -68,7 +70,7 @@ class DashboardEntryCard extends ConsumerWidget {
                   children: [
                     for (var i = 0; i < values.length; i++)
                       Padding(
-                        padding: const EdgeInsets.only(left: 4),
+                        padding: const EdgeInsetsDirectional.only(start: 4),
                         child: TweenAnimationBuilder<double>(
                           tween: Tween<double>(begin: 0, end: values[i] / maxV),
                           duration: Duration(milliseconds: 600 + i * 60),

@@ -4,6 +4,7 @@ import 'package:google_mlkit_image_labeling/google_mlkit_image_labeling.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../utils/l10n_ext.dart';
 
 class PhotoCheck {
   final bool passed;
@@ -61,19 +62,19 @@ class PhotoService {
   }
 
   static Future<PhotoCheck> verifySky(String path) async {
+    final l = currentL10n;
     final labels = await label(path, threshold: skyThreshold);
     final names = labels.map((l) => l.label).toList();
     final ok = names.any((n) => _skyWords.contains(n.toLowerCase()));
     return PhotoCheck(
       ok,
-      ok
-          ? 'Sky verified'
-          : 'Sky not detected. Point the camera at the open sky.',
+      ok ? l.skyVerified : l.skyNotDetected,
       names,
     );
   }
 
   static Future<PhotoCheck> verifyRoom(String refCsv, String path) async {
+    final l = currentL10n;
     final ref = refCsv
         .split('|')
         .where((e) => e.isNotEmpty)
@@ -85,7 +86,7 @@ class PhotoService {
 
     // Reference hi kharab ho to user ko na phansao
     if (ref.length < 2) {
-      return PhotoCheck(true, 'No reference available', names);
+      return PhotoCheck(true, l.noReferenceAvailable, names);
     }
 
     final now = names.map((e) => e.toLowerCase()).toSet();
@@ -95,9 +96,7 @@ class PhotoService {
 
     return PhotoCheck(
       ok,
-      ok
-          ? 'Place verified'
-          : 'This does not look like your spot (${shared.length}/$needed matched).',
+      ok ? l.placeVerified : l.notYourSpot(shared.length, needed),
       names,
     );
   }

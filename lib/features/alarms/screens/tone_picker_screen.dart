@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/tone_catalog.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../premium/premium_providers.dart';
 import '../../premium/premium_screen.dart';
 import '../../premium/premium_widgets.dart';
@@ -88,6 +89,8 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
   }
 
   Future<void> _preview(Tone t) async {
+    final l = context.l10n;
+
     // Play dabane par tone select bhi ho jaye
     if (_selected != t.path) {
       HapticFeedback.selectionClick();
@@ -108,7 +111,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
       } catch (e) {
         debugPrint('NOT IN BUNDLE: ${t.path} -> $e');
         if (mounted) setState(() => _playing = null);
-        _toast('File not in app: ${t.path.split('/').last}');
+        _toast(l.fileNotInApp(t.path.split('/').last));
         return;
       }
     }
@@ -123,11 +126,12 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
     } catch (e) {
       debugPrint('PLAY FAILED: ${t.path} -> $e');
       if (mounted) setState(() => _playing = null);
-      _toast('Could not play this sound');
+      _toast(l.couldNotPlay);
     }
   }
 
   Future<void> _pickFromPhone() async {
+    final l = context.l10n;
     await _stopPreview();
     try {
       final file = await FilePicker.pickFile(type: FileType.audio);
@@ -137,7 +141,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
       await _loadDevice();
       if (mounted) setState(() => _selected = saved);
     } catch (_) {
-      _toast('Could not add this file');
+      _toast(l.couldNotAddFile);
     }
   }
 
@@ -208,6 +212,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final premium = ref.watch(isPremiumProvider);
     final lockedPick = !premium && isPremiumTonePath(_selected);
     final all = ToneCatalog.all;
@@ -225,17 +230,17 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
         leading: TextButton(
           style: TextButton.styleFrom(foregroundColor: AppColors.orange),
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel',
-              style: TextStyle(fontWeight: FontWeight.w700)),
+          child: Text(l.cancel,
+              style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
-        title: const Text('Alarm tone'),
+        title: Text(l.alarmTone),
         centerTitle: true,
         actions: [
           TextButton(
             style: TextButton.styleFrom(foregroundColor: AppColors.orange),
             onPressed: _ok,
-            child: const Text('OK',
-                style: TextStyle(fontWeight: FontWeight.w800)),
+            child: Text(l.ok,
+                style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -257,7 +262,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
                   label: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(cats[i]),
+                      Text(localizedToneCategory(l, cats[i])),
                       if (locked) ...[
                         const SizedBox(width: 4),
                         const Icon(Icons.lock_rounded,
@@ -299,6 +304,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
   }
 
   Widget _section(String category, bool premium, List<Tone> all) {
+    final l = context.l10n;
     final isDevice = category == ToneCatalog.deviceCategory;
     final tones = isDevice
         ? _device
@@ -313,7 +319,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
           padding: const EdgeInsets.only(top: 16, bottom: 10),
           child: Row(
             children: [
-              Text(category,
+              Text(localizedToneCategory(l, category),
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.w800)),
               if (catPremium && !premium) ...[
@@ -349,18 +355,19 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: Colors.grey.withValues(alpha: 0.4)),
         ),
-        child: const Column(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.folder_open_rounded, size: 34, color: _accent),
-            SizedBox(height: 6),
+            const Icon(Icons.folder_open_rounded, size: 34, color: _accent),
+            const SizedBox(height: 6),
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Text(
-                'Choose from phone',
+                context.l10n.chooseFromPhone,
                 maxLines: 2,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
           ],
@@ -370,6 +377,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
   }
 
   Widget _tile(Tone t, bool userPremium) {
+    final l = context.l10n;
     final on = t.path == _selected;
     final playing = t.path == _playing;
     final proTone = !t.isDevice && isPremiumTonePath(t.path);
@@ -398,9 +406,9 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
           child: Stack(
             children: [
               // Select check
-              Positioned(
+              PositionedDirectional(
                 top: 6,
-                left: 6,
+                start: 6,
                 child: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 180),
                   transitionBuilder: (c, a) =>
@@ -415,16 +423,16 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
               ),
               // PRO tag (free user ko premium tone par)
               if (locked)
-                const Positioned(
+                const PositionedDirectional(
                   top: 6,
-                  right: 6,
+                  end: 6,
                   child: PremiumBadge(small: true),
                 ),
               // Device tone delete
               if (t.isDevice)
-                Positioned(
+                PositionedDirectional(
                   top: 0,
-                  right: 0,
+                  end: 0,
                   child: IconButton(
                     visualDensity: VisualDensity.compact,
                     iconSize: 18,
@@ -464,7 +472,7 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
                       ),
                     ),
                     Text(
-                      t.name,
+                      localizedToneNameByPath(l, t.path),
                       maxLines: 2,
                       textAlign: TextAlign.center,
                       overflow: TextOverflow.ellipsis,
@@ -488,11 +496,12 @@ class _LockedBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return SafeArea(
       top: false,
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 8, 10),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           gradient: LinearGradient(
@@ -507,17 +516,16 @@ class _LockedBar extends StatelessWidget {
           children: [
             const Icon(Icons.lock_rounded, color: AppColors.gold, size: 20),
             const SizedBox(width: 10),
-            const Expanded(
-              child: Text(
-                  'Premium tone. You can preview it, but saving needs Premium.',
-                  style:
-                      TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
+            Expanded(
+              child: Text(l.premiumToneHint,
+                  style: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600)),
             ),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: AppColors.orange),
               onPressed: onUnlock,
-              child: const Text('Unlock',
-                  style: TextStyle(fontWeight: FontWeight.w800)),
+              child: Text(l.unlock,
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
             ),
           ],
         ),

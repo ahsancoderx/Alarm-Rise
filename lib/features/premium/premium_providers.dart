@@ -11,6 +11,14 @@ const premiumLifetimeId = 'risequest_premium_lifetime';
 const premiumPlanOrder = [premiumMonthlyId, premiumYearlyId, premiumLifetimeId];
 const _productIds = {premiumMonthlyId, premiumYearlyId, premiumLifetimeId};
 
+/// PurchaseState.message mein ye codes aate hain. UI inhein l10n se translate
+/// karta hai (store ka apna error text jyun ka tyun dikhta hai).
+const premiumMsgFailed = 'premium.msg.failed';
+const premiumMsgUnlocked = 'premium.msg.unlocked';
+const premiumMsgStartFailed = 'premium.msg.startFailed';
+const premiumMsgRestorePending = 'premium.msg.restorePending';
+const premiumMsgRestoreFailed = 'premium.msg.restoreFailed';
+
 /// Free users ke liye Quick Workout ke kitne uses free hain.
 const int freeWorkoutLimit = 3;
 
@@ -83,7 +91,7 @@ class PurchaseController extends Notifier<PurchaseState> {
     _sub = _iap.purchaseStream.listen(
       _onUpdates,
       onError: (_) =>
-          state = state.copyWith(busy: false, message: 'Purchase failed.'),
+          state = state.copyWith(busy: false, message: premiumMsgFailed),
     );
     ref.onDispose(() => _sub?.cancel());
     Future.microtask(load);
@@ -117,7 +125,7 @@ class PurchaseController extends Notifier<PurchaseState> {
           state = state.copyWith(busy: true);
         case PurchaseStatus.error:
           state = state.copyWith(
-              busy: false, message: p.error?.message ?? 'Purchase failed.');
+              busy: false, message: p.error?.message ?? premiumMsgFailed);
         case PurchaseStatus.canceled:
           state = state.copyWith(busy: false);
         case PurchaseStatus.purchased:
@@ -129,8 +137,7 @@ class PurchaseController extends Notifier<PurchaseState> {
             if (current != premiumLifetimeId) {
               await db.setSetting('premium_plan', p.productID);
             }
-            state = state.copyWith(
-                busy: false, message: 'Premium unlocked. Thank you!');
+            state = state.copyWith(busy: false, message: premiumMsgUnlocked);
           }
       }
       if (p.pendingCompletePurchase) await _iap.completePurchase(p);
@@ -146,8 +153,7 @@ class PurchaseController extends Notifier<PurchaseState> {
       );
       if (!started) state = state.copyWith(busy: false);
     } catch (_) {
-      state = state.copyWith(
-          busy: false, message: 'Could not start the purchase.');
+      state = state.copyWith(busy: false, message: premiumMsgStartFailed);
     }
   }
 
@@ -155,11 +161,9 @@ class PurchaseController extends Notifier<PurchaseState> {
     state = state.copyWith(busy: true);
     try {
       await _iap.restorePurchases();
-      state = state.copyWith(
-          busy: false,
-          message: 'If you have an active purchase it will unlock shortly.');
+      state = state.copyWith(busy: false, message: premiumMsgRestorePending);
     } catch (_) {
-      state = state.copyWith(busy: false, message: 'Restore failed.');
+      state = state.copyWith(busy: false, message: premiumMsgRestoreFailed);
     }
   }
 }

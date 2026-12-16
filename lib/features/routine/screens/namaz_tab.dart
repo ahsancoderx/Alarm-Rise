@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/prayer_calc.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/rewards_logic.dart';
 import '../../alarms/providers/alarms_provider.dart';
 import '../../home/providers/clock_provider.dart';
 import '../../prayer/models/prayer.dart';
+import '../../prayer/models/prayer_l10n.dart';
 import '../../prayer/providers/prayer_providers.dart';
 import '../../rewards/providers/rewards_providers.dart';
 import 'namaz_sheets.dart';
@@ -15,12 +16,13 @@ class NamazTab extends ConsumerWidget {
 
   Future<void> _toggle(BuildContext context, WidgetRef ref, Prayer p,
       DateTime time, DateTime now, bool isDone, String today) async {
+    final l = context.l10n;
     final m = ScaffoldMessenger.of(context);
     if (!isDone && now.isBefore(time)) {
       m.clearSnackBars();
       m.showSnackBar(SnackBar(
           duration: const Duration(seconds: 1),
-          content: Text('${p.title} time has not started yet')));
+          content: Text(l.prayerNotStarted(prayerName(l, p)))));
       return;
     }
     await ref.read(rewardsServiceProvider).togglePrayer(p, today, !isDone);
@@ -28,11 +30,12 @@ class NamazTab extends ConsumerWidget {
     m.clearSnackBars();
     m.showSnackBar(SnackBar(
         duration: const Duration(seconds: 1),
-        content: Text(!isDone ? '+${p.xp} XP' : 'Unchecked')));
+        content: Text(!isDone ? l.xpPlus(p.xp) : l.unchecked)));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     if (!ref.watch(settingsProvider).hasValue) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -48,19 +51,20 @@ class NamazTab extends ConsumerWidget {
               const Icon(Icons.mosque_rounded,
                   size: 72, color: Color(0xFF16A34A)),
               const SizedBox(height: 16),
-              const Text('Prayer times & alarms',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+              Text(l.prayerAlarmsTitle,
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              const Text(
-                'Set your location to see prayer times and set Fajr or any prayer alarm. Works offline.',
+              Text(
+                l.setLocationHint,
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary),
+                style: const TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
                 onPressed: () => showLocationSheet(context),
                 icon: const Icon(Icons.location_on_rounded),
-                label: const Text('Set my location'),
+                label: Text(l.setMyLocation),
               ),
             ],
           ),
@@ -85,9 +89,10 @@ class NamazTab extends ConsumerWidget {
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             leading:
                 const Icon(Icons.location_on_rounded, color: AppColors.orange),
-            title: Text(cfg.locationName,
+            title: Text(locationLabel(l, cfg.locationName),
                 style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${cfg.method.label}  •  ${cfg.madhab.label}',
+            subtitle: Text(
+                '${localizedPrayerMethod(l, cfg.method.name, cfg.method.label)}  •  ${madhabName(l, cfg.madhab)}',
                 style: const TextStyle(fontSize: 12)),
             trailing: IconButton(
               icon: const Icon(Icons.tune_rounded),
@@ -96,7 +101,7 @@ class NamazTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        Text('${done.length} of 5 prayers today',
+        Text(l.prayersToday(done.length),
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
         const SizedBox(height: 8),
         LinearProgressIndicator(
@@ -108,8 +113,8 @@ class NamazTab extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         if (day == null)
-          const Text('Prayer times are not available for this location.',
-              style: TextStyle(color: AppColors.textSecondary))
+          Text(l.noPrayerTimes,
+              style: const TextStyle(color: AppColors.textSecondary))
         else ...[
           for (final p in Prayer.values)
             Builder(builder: (_) {
@@ -122,16 +127,18 @@ class NamazTab extends ConsumerWidget {
 
               final alarmText = alarmOn
                   ? (ac.custom
-                      ? 'Daily alarm at ${fmtClock(DateTime(2000, 1, 1, ac.customHour, ac.customMinute))}'
+                      ? l.dailyAlarmAt(clockText(l,
+                          DateTime(2000, 1, 1, ac.customHour, ac.customMinute)))
                       : (ac.offset == 0
-                          ? 'Daily alarm at azan'
-                          : 'Daily alarm ${ac.offset} min before'))
+                          ? l.dailyAlarmAtAzan
+                          : l.dailyAlarmBefore(ac.offset)))
                   : null;
 
               return Card(
                 margin: const EdgeInsets.only(bottom: 10),
                 child: ListTile(
-                  contentPadding: const EdgeInsets.fromLTRB(12, 4, 8, 4),
+                  contentPadding:
+                      const EdgeInsetsDirectional.fromSTEB(12, 4, 8, 4),
                   // Card par tap: alarm ki settings (waqt, tone, mission)
                   onTap: () => showAlarmSheet(context, p),
                   leading: GestureDetector(
@@ -159,15 +166,18 @@ class NamazTab extends ConsumerWidget {
                   title: Row(
                     children: [
                       Flexible(
-                        child: Text(p.title,
+                        child: Text(prayerName(l, p),
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                                 fontWeight: FontWeight.w700, fontSize: 16)),
                       ),
-                      const SizedBox(width: 8),
-                      Text(p.arabic,
-                          style: const TextStyle(
-                              color: AppColors.textSecondary, fontSize: 14)),
+                      // Arabic UI mein naam pehle hi Arabic hai
+                      if (!context.isArabic) ...[
+                        const SizedBox(width: 8),
+                        Text(p.arabic,
+                            style: const TextStyle(
+                                color: AppColors.textSecondary, fontSize: 14)),
+                      ],
                     ],
                   ),
                   subtitle: (isNext || alarmText != null)
@@ -175,9 +185,9 @@ class NamazTab extends ConsumerWidget {
                           TextSpan(
                             children: [
                               if (isNext)
-                                const TextSpan(
-                                  text: 'NEXT',
-                                  style: TextStyle(
+                                TextSpan(
+                                  text: l.next,
+                                  style: const TextStyle(
                                       color: AppColors.orange,
                                       fontWeight: FontWeight.w800),
                                 ),
@@ -192,13 +202,12 @@ class NamazTab extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(fmtClock(time),
+                      Text(clockText(l, time),
                           style: TextStyle(
                               fontWeight: FontWeight.w700,
                               fontSize: 15,
-                              color: isNext
-                                  ? AppColors.orange
-                                  : context.ink)),
+                              color:
+                                  isNext ? AppColors.orange : context.ink)),
                       const SizedBox(width: 4),
                       // Seedha on/off. Pehli dafa settings sheet khulti hai.
                       Switch(
@@ -210,9 +219,7 @@ class NamazTab extends ConsumerWidget {
                             showAlarmSheet(context, p);
                             return;
                           }
-                          ref
-                              .read(prayerServiceProvider)
-                              .setAlarmOn(p, v);
+                          ref.read(prayerServiceProvider).setAlarmOn(p, v);
                         },
                       ),
                     ],
@@ -223,8 +230,7 @@ class NamazTab extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(top: 4),
             child: Text(
-              'Sunrise ${fmtClock(day.sunrise)}  •  Times are calculated on your phone. '
-              'Fine tune them in settings to match your mosque.',
+              l.sunriseNote(clockText(l, day.sunrise)),
               style: const TextStyle(
                   color: AppColors.textSecondary, fontSize: 12),
             ),

@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/constants/app_colors.dart';
-import '../../../core/utils/prayer_calc.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../home/providers/clock_provider.dart';
 import '../models/prayer.dart';
+import '../models/prayer_l10n.dart';
 import '../providers/prayer_providers.dart';
 
-String _until(Duration d) {
+String _until(AppL10n l, Duration d) {
   final h = d.inHours;
   final m = d.inMinutes % 60;
-  if (h > 0) return 'in ${h}h ${m}m';
-  if (m > 0) return 'in ${m}m';
-  return 'now';
+  if (h > 0) return l.countdownHoursMinutes(h, m);
+  if (m > 0) return l.countdownMinutes(m);
+  return l.now;
 }
 
 class NextPrayerCard extends ConsumerWidget {
@@ -20,6 +21,7 @@ class NextPrayerCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final cfg = ref.watch(prayerConfigProvider);
     final next = ref.watch(nextPrayerProvider);
     final now = ref.watch(clockProvider).value ?? DateTime.now();
@@ -31,8 +33,8 @@ class NextPrayerCard extends ConsumerWidget {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           leading: const Icon(Icons.mosque_rounded, color: AppColors.orange),
-          title: const Text('Set location for prayer times',
-              style: TextStyle(fontWeight: FontWeight.w600)),
+          title: Text(l.setLocationForTimes,
+              style: const TextStyle(fontWeight: FontWeight.w600)),
           trailing: const Icon(Icons.chevron_right_rounded),
         ),
       );
@@ -61,20 +63,21 @@ class NextPrayerCard extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('NEXT PRAYER',
+                    Text(l.nextPrayer,
                         style: TextStyle(
                             color: AppColors.textSecondary,
                             fontSize: 11,
-                            letterSpacing: 1.2,
+                            letterSpacing: context.ls(1.2),
                             fontWeight: FontWeight.w600)),
                     const SizedBox(height: 2),
-                    Text('${next.prayer.title}  ${fmtClock(next.time)}',
+                    Text(
+                        '${prayerName(l, next.prayer)}  ${clockText(l, next.time)}',
                         style: const TextStyle(
                             fontSize: 18, fontWeight: FontWeight.w800)),
                   ],
                 ),
               ),
-              Text(_until(next.time.difference(now)),
+              Text(_until(l, next.time.difference(now)),
                   style: const TextStyle(
                       color: AppColors.orange, fontWeight: FontWeight.w700)),
             ],

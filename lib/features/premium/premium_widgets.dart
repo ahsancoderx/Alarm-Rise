@@ -2,6 +2,12 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+// l10n helper file ka path apne project ke mutabiq rakhein.
+import '../../core/utils/l10n_ext.dart';
+
+const _orangeLight = Color(0xFFFFA24C);
+const _orangeDeep = Color(0xFFFF5E1A);
+const _ink = Color(0xFF2B2118);
 
 /// Upar se guzarti hui chamak.
 class Shimmer extends StatefulWidget {
@@ -62,7 +68,7 @@ class PremiumBadge extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(8),
           gradient: const LinearGradient(
-            colors: [AppColors.gold, AppColors.orange],
+            colors: [_orangeLight, _orangeDeep],
           ),
         ),
         child: Row(
@@ -151,6 +157,8 @@ class _GateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: 1),
       duration: const Duration(milliseconds: 600),
@@ -175,13 +183,13 @@ class _GateCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: const LinearGradient(
-                    colors: [AppColors.gold, AppColors.orange],
+                    colors: [_orangeLight, _orangeDeep],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
                   boxShadow: [
                     BoxShadow(
-                        color: AppColors.gold.withValues(alpha: 0.4),
+                        color: _orangeDeep.withValues(alpha: 0.4),
                         blurRadius: 18),
                   ],
                 ),
@@ -194,8 +202,8 @@ class _GateCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(title,
                 textAlign: TextAlign.center,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                style: const TextStyle(
+                    fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
             const SizedBox(height: 4),
             Text(subtitle,
                 textAlign: TextAlign.center,
@@ -205,11 +213,11 @@ class _GateCard extends StatelessWidget {
             FilledButton.icon(
               onPressed: onUnlock,
               icon: const Icon(Icons.lock_open_rounded, size: 18),
-              label: const Text('Unlock with Premium',
-                  style: TextStyle(fontWeight: FontWeight.w800)),
+              label: Text(l10n.premiumUnlockButton,
+                  style: const TextStyle(fontWeight: FontWeight.w800)),
               style: FilledButton.styleFrom(
-                backgroundColor: AppColors.gold,
-                foregroundColor: Colors.black87,
+                backgroundColor: AppColors.orange,
+                foregroundColor: Colors.white,
                 shape: const StadiumBorder(),
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 12),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../utils/l10n_ext.dart';
 
 class AppShell extends StatelessWidget {
   final StatefulNavigationShell shell;
@@ -8,6 +9,7 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Scaffold(
       body: shell,
       bottomNavigationBar: NavigationBar(
@@ -16,17 +18,19 @@ class AppShell extends StatelessWidget {
           index,
           initialLocation: index == shell.currentIndex,
         ),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-              icon: Icon(Icons.home_outlined), label: 'Home'),
+              icon: const Icon(Icons.home_outlined), label: l.navHome),
           NavigationDestination(
-              icon: Icon(Icons.alarm_outlined), label: 'Alarms'),
+              icon: const Icon(Icons.alarm_outlined), label: l.navAlarms),
           NavigationDestination(
-              icon: Icon(Icons.self_improvement_outlined), label: 'Routine'),
+              icon: const Icon(Icons.self_improvement_outlined),
+              label: l.navRoutine),
           NavigationDestination(
-              icon: Icon(Icons.emoji_events_outlined), label: 'Rewards'),
+              icon: const Icon(Icons.emoji_events_outlined),
+              label: l.navRewards),
           NavigationDestination(
-              icon: Icon(Icons.person_outline), label: 'Profile'),
+              icon: const Icon(Icons.person_outline), label: l.navProfile),
         ],
       ),
     );

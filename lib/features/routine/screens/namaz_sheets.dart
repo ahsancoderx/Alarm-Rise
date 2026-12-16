@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/services/tone_catalog.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/prayer_calc.dart';
 import '../../../data/models/alarm_category.dart';
 import '../../alarms/screens/tone_picker_screen.dart';
 import '../../prayer/data/prayer_cities.dart';
 import '../../prayer/models/prayer.dart';
+import '../../prayer/models/prayer_l10n.dart';
 import '../../prayer/providers/prayer_providers.dart';
 import '../../prayer/services/location_service.dart';
 
@@ -67,9 +69,8 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
     if (!mounted) return;
     if (c == null) {
       setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text(
-              'Could not get your location. Check GPS and permission, or choose a city.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.locationFailed)));
       return;
     }
     final near = nearestCity(c);
@@ -91,6 +92,7 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final q = _q.toLowerCase();
     final list =
         prayerCities.where((c) => c.name.toLowerCase().contains(q)).toList();
@@ -109,9 +111,9 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
                       child: CircularProgressIndicator(strokeWidth: 2))
                   : const Icon(Icons.my_location_rounded,
                       color: AppColors.orange),
-              title: const Text('Use my current location',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('GPS, works without internet'),
+              title: Text(l.useCurrentLocation,
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(l.gpsOffline),
               onTap: _busy ? null : _gps,
             ),
             Padding(
@@ -119,7 +121,7 @@ class _LocationSheetState extends ConsumerState<_LocationSheet> {
               child: TextField(
                 onChanged: (v) => setState(() => _q = v),
                 decoration: InputDecoration(
-                  hintText: 'Search city',
+                  hintText: l.searchCity,
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
                   fillColor: AppColors.card,
@@ -155,51 +157,47 @@ class _SettingsSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
     final cfg = ref.watch(prayerConfigProvider);
     final svc = ref.read(prayerServiceProvider);
+    const bold = TextStyle(fontWeight: FontWeight.w700);
+    const sub = TextStyle(color: AppColors.textSecondary, fontSize: 12);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Prayer settings',
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(l.prayerSettings,
+              style:
+                  const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 14),
-          const Text('Calculation method',
-              style: TextStyle(fontWeight: FontWeight.w700)),
-          const Text('Decides Fajr, Maghrib and Isha.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          Text(l.calcMethod, style: bold),
+          Text(l.calcMethodSub, style: sub),
           const SizedBox(height: 8),
           _chips<PrayerMethod>(
             items: PrayerMethod.values,
-            label: (m) => m.label,
+            label: (m) => localizedPrayerMethod(l, m.name, m.label),
             selected: (m) => cfg.method == m,
             onTap: svc.setMethod,
           ),
           const SizedBox(height: 18),
-          const Text('Madhab (Asr time)',
-              style: TextStyle(fontWeight: FontWeight.w700)),
-          const Text(
-            "Only Asr changes. Hanafi is later; Shafi'i, Maliki and Hanbali are the same.",
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
+          Text(l.madhabTitle, style: bold),
+          Text(l.madhabSub, style: sub),
           const SizedBox(height: 8),
           _chips<Madhab>(
             items: Madhab.values,
-            label: (m) => m.label,
+            label: (m) => madhabName(l, m),
             selected: (m) => cfg.madhab == m,
             onTap: svc.setMadhab,
           ),
           const SizedBox(height: 18),
-          const Text('Fine tune (minutes)',
-              style: TextStyle(fontWeight: FontWeight.w700)),
-          const Text('Match your local mosque timetable.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          Text(l.fineTune, style: bold),
+          Text(l.fineTuneSub, style: sub),
           for (final p in Prayer.values)
             Row(
               children: [
-                Expanded(child: Text(p.title)),
+                Expanded(child: Text(prayerName(l, p))),
                 IconButton(
                   icon: const Icon(Icons.remove_circle_outline_rounded),
                   onPressed: () => svc.setAdjust(p, cfg.adjust(p) - 1),
@@ -208,8 +206,9 @@ class _SettingsSheet extends ConsumerWidget {
                   width: 44,
                   child: Text(
                       '${cfg.adjust(p) > 0 ? '+' : ''}${cfg.adjust(p)}',
+                      textDirection: TextDirection.ltr,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                      style: bold),
                 ),
                 IconButton(
                   icon: const Icon(Icons.add_circle_outline_rounded),
@@ -300,6 +299,7 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final p = widget.prayer;
     final cfg = ref.watch(prayerConfigProvider);
     final now = DateTime.now();
@@ -307,6 +307,8 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
         ? cfg.nextAlarmTime(p, now,
             offset: _offset, custom: _custom, hour: _hour, minute: _minute)
         : null;
+    const bold = TextStyle(fontWeight: FontWeight.w700);
+    const tileTitle = TextStyle(fontWeight: FontWeight.w600);
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -315,22 +317,21 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('${p.title} alarm',
+            Text(l.prayerAlarmTitle(prayerName(l, p)),
                 style:
                     const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Alarm on'),
+              title: Text(l.alarmOn),
               value: _on,
               onChanged: (v) => setState(() => _on = v),
             ),
             if (_on) ...[
-              const Text('Alarm time',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(l.alarmTime, style: bold),
               const SizedBox(height: 8),
               _chips<bool>(
                 items: const [false, true],
-                label: (c) => c ? 'My masjid time' : 'Auto (calculated)',
+                label: (c) => c ? l.masjidTime : l.autoTime,
                 selected: (c) => _custom == c,
                 onTap: (c) => setState(() => _custom = c),
               ),
@@ -341,8 +342,7 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
                   child: ListTile(
                     leading: const Icon(Icons.access_time_rounded,
                         color: AppColors.orange),
-                    title: const Text('Time',
-                        style: TextStyle(fontWeight: FontWeight.w600)),
+                    title: Text(l.time, style: tileTitle),
                     subtitle: Text(
                         TimeOfDay(hour: _hour, minute: _minute).format(context)),
                     trailing: const Icon(Icons.chevron_right_rounded),
@@ -352,40 +352,37 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
               else
                 _chips<int>(
                   items: _offsets,
-                  label: (o) => o == 0 ? 'At azan' : '$o min before',
+                  label: (o) => o == 0 ? l.atAzan : l.minBefore(o),
                   selected: (o) => _offset == o,
                   onTap: (o) => setState(() => _offset = o),
                 ),
               if (p == Prayer.fajr) ...[
                 const SizedBox(height: 14),
-                const Text('Wake-up mission',
-                    style: TextStyle(fontWeight: FontWeight.w700)),
+                Text(l.wakeMission, style: bold),
                 const SizedBox(height: 8),
                 _chips<AlarmCategory>(
                   items: _missions,
-                  label: (m) => m.title,
+                  label: (m) => localizedCategoryTitle(l, m),
                   selected: (m) => _cat == m.name,
                   onTap: (m) => setState(() => _cat = m.name),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'With a mission, the azan keeps playing until you finish it.',
-                  style: TextStyle(
+                Text(
+                  l.missionNote,
+                  style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 12),
                 ),
               ],
               const SizedBox(height: 14),
-              const Text('Tone',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(l.tone, style: bold),
               const SizedBox(height: 8),
               Card(
                 margin: EdgeInsets.zero,
                 child: ListTile(
                   leading: const Icon(Icons.music_note_rounded,
                       color: AppColors.orange),
-                  title: const Text('Alarm tone',
-                      style: TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(ToneCatalog.displayName(_tone)),
+                  title: Text(l.alarmTone, style: tileTitle),
+                  subtitle: Text(localizedToneNameByPath(l, _tone)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _pickTone,
                 ),
@@ -393,15 +390,17 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
               const SizedBox(height: 12),
               Text(
                 next == null
-                    ? 'Set your location first.'
-                    : 'Next alarm: ${next.day == now.day ? 'Today' : 'Tomorrow'} ${fmtClock(next)}',
+                    ? l.setLocationFirst
+                    : next.day == now.day
+                        ? l.nextAlarmToday(clockText(l, next))
+                        : l.nextAlarmTomorrow(clockText(l, next)),
                 style: const TextStyle(color: AppColors.textSecondary),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Repeats every day. Azan plays once and the alarm ends by itself. '
-                'You can also stop it anytime.',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              Text(
+                l.prayerAlarmNote,
+                style: const TextStyle(
+                    color: AppColors.textSecondary, fontSize: 12),
               ),
             ],
             const SizedBox(height: 16),
@@ -410,9 +409,9 @@ class _AlarmSheetState extends ConsumerState<_AlarmSheet> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: _save,
-                child: const Text('Save',
-                    style:
-                        TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                child: Text(l.save,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 16)),
               ),
             ),
           ],

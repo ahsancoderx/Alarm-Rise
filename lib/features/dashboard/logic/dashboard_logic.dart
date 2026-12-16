@@ -1,21 +1,10 @@
 import 'package:flutter/material.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/rewards_logic.dart';
 import '../../../data/database/app_database.dart';
 import '../../routine/providers/habit_providers.dart';
 
 enum DashPeriod { day, week, month }
-
-const weekdayShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const weekdayLong = [
-  'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'
-];
-const monthShort = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-];
-const monthLong = [
-  'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August',
-  'September', 'October', 'November', 'December'
-];
 
 DateTime dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
@@ -81,37 +70,43 @@ DateTime shiftAnchor(DashPeriod p, DateTime anchor, int dir) {
   }
 }
 
-String periodWord(DashPeriod p) {
+String periodWord(AppL10n l, DashPeriod p) {
   switch (p) {
     case DashPeriod.day:
-      return 'day';
+      return l.periodWordDay;
     case DashPeriod.week:
-      return 'week';
+      return l.periodWordWeek;
     case DashPeriod.month:
-      return 'month';
+      return l.periodWordMonth;
   }
 }
 
-String rangeLabel(DashPeriod p, DateRange r, DateTime today) {
+String rangeLabel(AppL10n l, DashPeriod p, DateRange r, DateTime today) {
   switch (p) {
     case DashPeriod.day:
       final diff = daysBetween(r.start, today);
-      if (diff == 0) return 'Today';
-      if (diff == 1) return 'Yesterday';
-      return '${weekdayShort[r.start.weekday - 1]}, ${r.start.day} '
-          '${monthShort[r.start.month - 1]}';
+      if (diff == 0) return l.rangeToday;
+      if (diff == 1) return l.rangeYesterday;
+      return l.dateLine(
+        weekdayShortOf(l, r.start),
+        r.start.day,
+        monthShortOf(l, r.start),
+      );
     case DashPeriod.week:
-      if (!today.isBefore(r.start) && !today.isAfter(r.end)) return 'This week';
+      if (!today.isBefore(r.start) && !today.isAfter(r.end)) {
+        return l.rangeThisWeek;
+      }
       final s = r.start;
       final e = r.end;
       return s.month == e.month
-          ? '${s.day} – ${e.day} ${monthShort[e.month - 1]}'
-          : '${s.day} ${monthShort[s.month - 1]} – ${e.day} ${monthShort[e.month - 1]}';
+          ? l.rangeWeekSameMonth(s.day, e.day, monthShortOf(l, e))
+          : l.rangeWeekCross(
+              s.day, monthShortOf(l, s), e.day, monthShortOf(l, e));
     case DashPeriod.month:
       final same = r.start.year == today.year && r.start.month == today.month;
       return same
-          ? 'This month'
-          : '${monthLong[r.start.month - 1]} ${r.start.year}';
+          ? l.rangeThisMonth
+          : l.rangeMonthYear(monthLongOf(l, r.start), r.start.year);
   }
 }
 
@@ -271,6 +266,7 @@ _Totals _totals(List<XpEventRow> events, DateRange r) {
 }
 
 DashboardData buildDashboard({
+  required AppL10n l,
   required List<XpEventRow> events,
   required List<HabitView> habits,
   required List<PrayerLogRow> prayers,
@@ -359,8 +355,12 @@ DashboardData buildDashboard({
     if (best != null) {
       insights.add(Insight(
         Icons.emoji_events_rounded,
-        'Best day: ${weekdayLong[best.date.weekday - 1]}, ${best.date.day} '
-        '${monthShort[best.date.month - 1]} with ${fmtNum(best.xp)} XP.',
+        l.insightBestDay(
+          weekdayLongOf(l, best.date),
+          best.date.day,
+          monthShortOf(l, best.date),
+          fmtNum(best.xp),
+        ),
       ));
     }
   }
@@ -369,8 +369,9 @@ DashboardData buildDashboard({
     if (diff.abs() >= 5) {
       insights.add(Insight(
         diff < 0 ? Icons.wb_twilight_rounded : Icons.bedtime_rounded,
-        'You woke up ${diff.abs()} min ${diff < 0 ? 'earlier' : 'later'} '
-        'than last ${periodWord(period)}.',
+        diff < 0
+            ? l.insightWokeEarlier(diff.abs(), periodWord(l, period))
+            : l.insightWokeLater(diff.abs(), periodWord(l, period)),
       ));
     }
   }
@@ -378,24 +379,27 @@ DashboardData buildDashboard({
   if (rated.isNotEmpty && rated.first.rate > 0) {
     insights.add(Insight(
       Icons.check_circle_rounded,
-      '"${rated.first.habit.name}" is your most consistent habit '
-      '(${(rated.first.rate * 100).round()}%).',
+      l.insightMostConsistent(
+        localizedHabitName(l, rated.first.habit.icon, rated.first.habit.name),
+        (rated.first.rate * 100).round(),
+      ),
     ));
   }
   if (rated.length > 1 && rated.last.rate < 0.5) {
     insights.add(Insight(
       Icons.flag_rounded,
-      '"${rated.last.habit.name}" needs attention: only '
-      '${(rated.last.rate * 100).round()}% done.',
+      l.insightNeedsAttention(
+        localizedHabitName(l, rated.last.habit.icon, rated.last.habit.name),
+        (rated.last.rate * 100).round(),
+      ),
     ));
   }
   if (streak >= 3) {
-    insights.add(Insight(Icons.local_fire_department_rounded,
-        'You are on a $streak day streak. Keep it going!'));
+    insights.add(Insight(
+        Icons.local_fire_department_rounded, l.insightStreak(streak)));
   }
   if (insights.isEmpty) {
-    insights.add(const Insight(Icons.lightbulb_rounded,
-        'Complete an alarm mission or check in a habit to start building your report.'));
+    insights.add(Insight(Icons.lightbulb_rounded, l.insightStart));
   }
 
   return DashboardData(

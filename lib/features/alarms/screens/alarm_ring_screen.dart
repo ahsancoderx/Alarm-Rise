@@ -6,6 +6,7 @@ import '../../../core/router/app_router.dart';
 import '../../../core/services/alarm_scheduler.dart';
 import '../../../core/services/audio_control.dart';
 import '../../../core/services/photo_service.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../data/database/database_provider.dart';
 import '../../../data/models/alarm.dart';
 import '../../../data/models/alarm_category.dart';
@@ -84,8 +85,7 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
     setState(() => _muted = true);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(
-          content: Text('Sound off. Finish the mission to stop the alarm.')));
+      ..showSnackBar(SnackBar(content: Text(context.l10n.soundOffFinish)));
   }
 
   /// reward=false: namaz alarm (namaz ka XP tick se milta hai).
@@ -130,6 +130,8 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       a.category == AlarmCategory.typing;
 
   Widget _buildMission(Alarm a) {
+    final l = context.l10n;
+
     // Namaz alarm + koi mission nahi = azan screen
     if (_prayer != null && a.category == AlarmCategory.simple) {
       return AzanDismiss(
@@ -145,15 +147,14 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       case AlarmCategory.sky:
         return PhotoMission(
           icon: Icons.wb_sunny_rounded,
-          instruction:
-              'Take a clear photo of the sky. Step outside or go to an open window.',
+          instruction: l.skyInstruction,
           verify: PhotoService.verifySky,
           onSolved: _complete,
         );
       case AlarmCategory.room:
         return PhotoMission(
           icon: Icons.meeting_room_rounded,
-          instruction: 'Walk to your spot and take a photo of it.',
+          instruction: l.roomInstruction,
           referencePath: a.referencePhoto,
           verify: (path) => PhotoService.verifyRoom(a.referenceLabels, path),
           onSolved: _complete,
@@ -183,13 +184,14 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
   }
 
   Widget _header(Alarm a) {
+    final l = context.l10n;
     final compact = _isCompact(a);
 
     final muteButton = a.vibrate
         ? (compact
             ? IconButton(
                 onPressed: _toggleMute,
-                tooltip: _muted ? 'Unmute sound' : 'Mute sound',
+                tooltip: _muted ? l.unmuteSound : l.muteSound,
                 icon: Icon(_muted
                     ? Icons.volume_up_rounded
                     : Icons.volume_off_rounded),
@@ -199,9 +201,8 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
                 icon: Icon(_muted
                     ? Icons.volume_up_rounded
                     : Icons.volume_off_rounded),
-                label: Text(_muted
-                    ? 'Unmute sound'
-                    : 'Mute sound (vibration stays on)'),
+                label:
+                    Text(_muted ? l.unmuteSound : l.muteSoundVibration),
               ))
         : null;
 
@@ -308,11 +309,12 @@ class _SimpleDismiss extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     return Column(
       children: [
         const SizedBox(height: 40),
-        const Text('Good morning! Time to rise.',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+        Text(l.goodMorningRise,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
         const SizedBox(height: 40),
         SizedBox(
           width: double.infinity,
@@ -323,8 +325,9 @@ class _SimpleDismiss extends StatelessWidget {
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20)),
             ),
-            child: const Text('Dismiss',
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+            child: Text(l.dismiss,
+                style:
+                    const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
           ),
         ),
       ],

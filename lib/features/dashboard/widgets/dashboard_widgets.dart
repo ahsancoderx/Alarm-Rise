@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../core/utils/rewards_logic.dart';
 import '../logic/dashboard_logic.dart';
 
@@ -167,18 +168,19 @@ class DeltaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (cur == 0 && prev == 0) return const SizedBox.shrink();
+    final l = context.l10n;
 
     String text;
     IconData icon;
     Color color;
     if (prev == 0) {
-      text = 'New';
+      text = l.deltaNew;
       icon = Icons.trending_up_rounded;
       color = _green;
     } else {
       final pct = ((cur - prev) / prev * 100).round();
       if (pct == 0) {
-        text = 'Same';
+        text = l.deltaSame;
         icon = Icons.remove_rounded;
         color = AppColors.textSecondary;
       } else {
@@ -331,7 +333,6 @@ class LabeledBar extends StatelessWidget {
   }
 }
 
-/// Day / Week / Month ka sliding selector.
 /// Day / Week / Month ka sliding selector (locked period par lock icon).
 class PeriodSelector extends StatelessWidget {
   final DashPeriod value;
@@ -346,14 +347,20 @@ class PeriodSelector extends StatelessWidget {
     this.onLockedTap,
   });
 
-  static const _labels = {
-    DashPeriod.day: 'Day',
-    DashPeriod.week: 'Week',
-    DashPeriod.month: 'Month',
-  };
+  String _label(AppL10n l, DashPeriod p) {
+    switch (p) {
+      case DashPeriod.day:
+        return l.periodDay;
+      case DashPeriod.week:
+        return l.periodWeek;
+      case DashPeriod.month:
+        return l.periodMonth;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final idx = DashPeriod.values.indexOf(value);
     return Container(
       height: 46,
@@ -366,7 +373,8 @@ class PeriodSelector extends StatelessWidget {
       child: Stack(
         children: [
           AnimatedAlign(
-            alignment: Alignment(idx - 1.0, 0),
+            // Directional: Arabic (RTL) mein highlight sahi side par rahe
+            alignment: AlignmentDirectional(idx - 1.0, 0),
             duration: const Duration(milliseconds: 280),
             curve: Curves.easeOutCubic,
             child: FractionallySizedBox(
@@ -407,7 +415,7 @@ class PeriodSelector extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(_labels[p]!),
+                            Text(_label(l, p)),
                             if (locked.contains(p)) ...[
                               const SizedBox(width: 4),
                               const Icon(Icons.lock_rounded,
@@ -498,8 +506,8 @@ class SectionTabs extends StatelessWidget {
                             size: 20, color: sel ? Colors.white : it.color),
                       ),
                       if (it.pro)
-                        Positioned(
-                          right: -6,
+                        PositionedDirectional(
+                          end: -6,
                           top: -6,
                           child: Container(
                             padding: const EdgeInsets.all(2.5),
@@ -518,7 +526,8 @@ class SectionTabs extends StatelessWidget {
                     curve: Curves.easeOutCubic,
                     child: sel
                         ? Padding(
-                            padding: const EdgeInsets.only(left: 7),
+                            padding:
+                                const EdgeInsetsDirectional.only(start: 7),
                             child: Text(it.label,
                                 style: const TextStyle(
                                     color: Colors.white,
@@ -536,6 +545,7 @@ class SectionTabs extends StatelessWidget {
     );
   }
 }
+
 /// Din ba din XP ke bars (neeche se uthte hain, tap par select).
 class BarChart extends StatelessWidget {
   final List<DayPoint> points;
@@ -601,7 +611,7 @@ class BarChart extends StatelessWidget {
                         child: OverflowBox(
                           maxWidth: 40,
                           child: Text(
-                            _label(i, month),
+                            _label(context, i, month),
                             maxLines: 1,
                             softWrap: false,
                             style: TextStyle(
@@ -626,9 +636,9 @@ class BarChart extends StatelessWidget {
     );
   }
 
-  String _label(int i, bool month) {
+  String _label(BuildContext context, int i, bool month) {
     final d = points[i].date;
-    if (!month) return weekdayShort[d.weekday - 1];
+    if (!month) return weekdayShortOf(context.l10n, d);
     return (i % 5 == 0 || i == points.length - 1) ? '${d.day}' : '';
   }
 }
@@ -657,6 +667,7 @@ class CalendarHeat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final lead = points.first.date.weekday - 1;
     final maxXp = points.fold<int>(1, (m, p) => math.max(m, p.xp));
     final rows = ((lead + points.length) / 7).ceil();
@@ -718,10 +729,11 @@ class CalendarHeat extends StatelessWidget {
       children: [
         Row(
           children: [
-            for (final l in 'MTWTFSS'.split(''))
+            // 2024-01-01 Monday tha: Mon se Sun ke narrow naam
+            for (var i = 1; i <= 7; i++)
               Expanded(
                 child: Center(
-                  child: Text(l,
+                  child: Text(weekdayNarrowOf(l, DateTime(2024, 1, i)),
                       style: const TextStyle(
                           fontSize: 11, color: AppColors.textSecondary)),
                 ),
@@ -751,8 +763,9 @@ class CalendarHeat extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
-            const Text('Less',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text(l.less,
+                style: const TextStyle(
+                    fontSize: 11, color: AppColors.textSecondary)),
             const SizedBox(width: 6),
             for (final c in colors)
               Container(
@@ -763,8 +776,9 @@ class CalendarHeat extends StatelessWidget {
                     color: c, borderRadius: BorderRadius.circular(4)),
               ),
             const SizedBox(width: 6),
-            const Text('More',
-                style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text(l.more,
+                style: const TextStyle(
+                    fontSize: 11, color: AppColors.textSecondary)),
           ],
         ),
       ],

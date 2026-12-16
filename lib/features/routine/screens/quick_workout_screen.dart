@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/utils/l10n_ext.dart';
 import '../../../data/models/fitness_exercise.dart';
 import '../../missions/fitness/workout_mission.dart';
 import '../../rewards/providers/rewards_providers.dart';
@@ -25,18 +26,19 @@ class _QuickWorkoutScreenState extends ConsumerState<QuickWorkoutScreen> {
         .read(rewardsServiceProvider)
         .awardWorkout(widget.exercise, widget.reps);
     if (!mounted) return;
+    final l = context.l10n;
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(
-        title: const Text('Workout complete!'),
+        title: Text(l.workoutComplete),
         content: Text(r.xp > 0
-            ? '+${r.xp} XP   •   +${r.coins} coins'
-            : 'Great job! You reached today\'s workout XP limit.'),
+            ? l.xpCoins(r.xp, r.coins)
+            : l.workoutLimitReached),
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Done'),
+            child: Text(l.done),
           ),
         ],
       ),
@@ -48,7 +50,8 @@ class _QuickWorkoutScreenState extends ConsumerState<QuickWorkoutScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.exercise.title)),
+      appBar: AppBar(
+          title: Text(localizedExerciseTitle(context.l10n, widget.exercise))),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
