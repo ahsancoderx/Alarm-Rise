@@ -1637,4 +1637,24 @@ class AppL10nAr extends AppL10n {
 
   @override
   String get premiumUnlockButton => 'افتح بريميوم';
+
+  @override
+  String get catShakeTitle => 'الهز';
+
+  @override
+  String get catShakeSub => 'حرّك هاتفك يمينًا ويسارًا';
+
+  @override
+  String get shakeInstruction => 'حرّك هاتفك يمينًا ويسارًا';
+
+  @override
+  String get shakeHold => 'أمسكه بإحكام في يدك';
+
+  @override
+  String shakeSwings(int count) {
+    return 'عدد الحركات: $count';
+  }
+
+  @override
+  String get shakeNoSensor => 'مستشعر الحركة لا يستجيب.';
 }

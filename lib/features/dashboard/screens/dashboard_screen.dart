@@ -24,6 +24,7 @@ import '../widgets/dashboard_guide.dart';
 import '../widgets/dashboard_widgets.dart';
 
 const _green = Color(0xFF16A34A);
+const _red = Color(0xFFEF4444);
 
 TabItem _tabItem(AppL10n l, String id, {bool pro = false}) {
   switch (id) {
@@ -33,8 +34,7 @@ TabItem _tabItem(AppL10n l, String id, {bool pro = false}) {
     case 'habits':
       return TabItem(l.tabHabits, Icons.checklist_rounded, _green, pro: pro);
     case 'fitness':
-      return TabItem(
-          l.tabFitness, Icons.fitness_center_rounded, const Color(0xFFEF4444),
+      return TabItem(l.tabFitness, Icons.fitness_center_rounded, _red,
           pro: pro);
     case 'prayers':
       return TabItem(l.tabPrayers, Icons.mosque_rounded, _green, pro: pro);
@@ -287,28 +287,36 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 const SizedBox(height: 6),
                 Row(
                   children: [
-                    IconButton(
+                    _NavArrow(
+                      icon: Icons.chevron_left_rounded,
                       onPressed: () => _shift(anchor, -1, period),
-                      icon: const Icon(Icons.chevron_left_rounded),
                     ),
                     Expanded(
                       child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 250),
-                        transitionBuilder: (child, anim) =>
-                            FadeTransition(opacity: anim, child: child),
+                        duration: const Duration(milliseconds: 280),
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: SlideTransition(
+                            position: Tween<Offset>(
+                                    begin: const Offset(0, 0.25),
+                                    end: Offset.zero)
+                                .animate(anim),
+                            child: child,
+                          ),
+                        ),
                         child: Text(
                           label,
                           key: ValueKey(label),
                           textAlign: TextAlign.center,
                           style: const TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700),
+                              fontSize: 16, fontWeight: FontWeight.w800),
                         ),
                       ),
                     ),
-                    IconButton(
+                    _NavArrow(
+                      icon: Icons.chevron_right_rounded,
                       onPressed:
                           canNext ? () => _shift(anchor, 1, period) : null,
-                      icon: const Icon(Icons.chevron_right_rounded),
                     ),
                   ],
                 ),
@@ -343,7 +351,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               child: ListView(
                 key: ValueKey(
                     '$id-${period.name}-${d.range.startKey}-$premium'),
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+                physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics()),
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
                 children: [
                   for (final w in items)
                     Padding(
@@ -355,6 +365,30 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ---------------- Chhote helpers ----------------
+
+class _NavArrow extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback? onPressed;
+  const _NavArrow({required this.icon, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      duration: const Duration(milliseconds: 200),
+      opacity: onPressed == null ? 0.3 : 1,
+      child: IconButton(
+        onPressed: onPressed,
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.card,
+          side: const BorderSide(color: AppColors.border),
+        ),
+        icon: Icon(icon),
       ),
     );
   }
@@ -394,6 +428,8 @@ class _CloudAction extends StatelessWidget {
         children: [
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 250),
+            transitionBuilder: (child, anim) =>
+                ScaleTransition(scale: anim, child: child),
             child: KeyedSubtree(
               key: ValueKey(premium ? sync.status : 'free'),
               child: icon,
@@ -423,7 +459,6 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Container(
-      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: const LinearGradient(
@@ -433,91 +468,126 @@ class _HeroCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.25),
-            blurRadius: 24,
+            color: AppColors.navy.withValues(alpha: 0.28),
+            blurRadius: 26,
             offset: const Offset(0, 12),
           ),
         ],
       ),
-      child: Row(
-        children: [
-          ProgressRing(
-            progress: d.wakeRate,
-            size: 112,
-            stroke: 11,
-            track: Colors.white12,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                CountUp(
-                  value: (d.wakeRate * 100).round(),
-                  suffix: '%',
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  d.period == DashPeriod.day ? l.heroAlarm : l.heroWakeups,
-                  style: const TextStyle(color: Colors.white60, fontSize: 11),
-                ),
-              ],
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(28),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: FloatingOrbs()),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  ProgressRing(
+                    progress: d.wakeRate,
+                    size: 112,
+                    stroke: 11,
+                    track: Colors.white12,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CountUp(
+                          value: (d.wakeRate * 100).round(),
+                          suffix: '%',
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          d.period == DashPeriod.day
+                              ? l.heroAlarm
+                              : l.heroWakeups,
+                          style: const TextStyle(
+                              color: Colors.white60, fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(label,
+                            style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 4),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerStart,
+                                child: CountUp(
+                                  value: d.xp,
+                                  style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.1),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Padding(
+                              padding: EdgeInsets.only(bottom: 4),
+                              child: Text('XP',
+                                  style: TextStyle(
+                                      color: AppColors.gold,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w700)),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        DeltaChip(cur: d.xp, prev: d.prevXp, onDark: true),
+                        const SizedBox(height: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Pulse(
+                                amount: 0.2,
+                                duration: Duration(milliseconds: 900),
+                                child: Icon(
+                                    Icons.local_fire_department_rounded,
+                                    color: AppColors.orange,
+                                    size: 18),
+                              ),
+                              const SizedBox(width: 5),
+                              Flexible(
+                                child: Text(
+                                  l.streakBest(stats.streak, stats.bestStreak),
+                                  style: const TextStyle(
+                                      color: Colors.white70, fontSize: 12),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 18),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label,
-                    style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600)),
-                const SizedBox(height: 4),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    CountUp(
-                      value: d.xp,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1),
-                    ),
-                    const SizedBox(width: 6),
-                    const Padding(
-                      padding: EdgeInsets.only(bottom: 4),
-                      child: Text('XP',
-                          style: TextStyle(
-                              color: AppColors.gold,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                DeltaChip(cur: d.xp, prev: d.prevXp, onDark: true),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    const Icon(Icons.local_fire_department_rounded,
-                        color: AppColors.orange, size: 18),
-                    const SizedBox(width: 4),
-                    Expanded(
-                      child: Text(
-                        l.streakBest(stats.streak, stats.bestStreak),
-                        style: const TextStyle(
-                            color: Colors.white70, fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -526,6 +596,9 @@ class _HeroCard extends StatelessWidget {
 class _KpiGrid extends StatelessWidget {
   final DashboardData d;
   const _KpiGrid({required this.d});
+
+  List<int>? _spark(int Function(DayPoint) f) =>
+      d.points.length < 2 ? null : [for (final p in d.points) f(p)];
 
   @override
   Widget build(BuildContext context) {
@@ -541,6 +614,7 @@ class _KpiGrid extends StatelessWidget {
                 value: d.alarms,
                 prev: d.prevAlarms,
                 label: l.kpiAlarmsDone,
+                spark: _spark((p) => p.alarms),
               ),
             ),
             const SizedBox(width: 12),
@@ -551,6 +625,7 @@ class _KpiGrid extends StatelessWidget {
                 value: d.habitChecks,
                 prev: d.prevHabitChecks,
                 label: l.kpiHabitCheckIns,
+                spark: _spark((p) => p.habits),
               ),
             ),
           ],
@@ -561,11 +636,12 @@ class _KpiGrid extends StatelessWidget {
             Expanded(
               child: _KpiTile(
                 icon: Icons.fitness_center_rounded,
-                color: const Color(0xFFEF4444),
+                color: _red,
                 value: d.workouts,
                 prev: d.prevWorkouts,
                 label: l.kpiWorkouts,
                 sub: l.repsCount(fmtNum(d.reps)),
+                spark: _spark((p) => p.workouts),
               ),
             ),
             const SizedBox(width: 12),
@@ -592,6 +668,7 @@ class _KpiTile extends StatelessWidget {
   final int prev;
   final String label;
   final String? sub;
+  final List<int>? spark;
 
   const _KpiTile({
     required this.icon,
@@ -600,12 +677,24 @@ class _KpiTile extends StatelessWidget {
     required this.prev,
     required this.label,
     this.sub,
+    this.spark,
   });
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      child: Padding(
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              color.withValues(alpha: 0.12),
+              color.withValues(alpha: 0),
+            ],
+          ),
+        ),
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -613,13 +702,20 @@ class _KpiTile extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
+                  width: 40,
+                  height: 40,
                   decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.14),
-                    borderRadius: BorderRadius.circular(12),
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        color.withValues(alpha: 0.28),
+                        color.withValues(alpha: 0.10),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child: Icon(icon, color: color, size: 21),
+                  child: Icon(icon, color: color, size: 22),
                 ),
                 const Spacer(),
                 DeltaChip(cur: value, prev: prev),
@@ -629,7 +725,7 @@ class _KpiTile extends StatelessWidget {
             CountUp(
               value: value,
               style:
-                  const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+                  const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
             ),
             Text(label,
                 style: const TextStyle(
@@ -638,6 +734,10 @@ class _KpiTile extends StatelessWidget {
               Text(sub!,
                   style: const TextStyle(
                       color: AppColors.textSecondary, fontSize: 11)),
+            if (spark != null) ...[
+              const SizedBox(height: 10),
+              MiniSpark(values: spark!, color: color),
+            ],
           ],
         ),
       ),
@@ -658,19 +758,37 @@ class _InsightsCard extends StatelessWidget {
       trailing: const PremiumBadge(small: true),
       child: Column(
         children: [
-          for (final s in insights)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(s.icon, size: 18, color: AppColors.orange),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(s.text,
-                        style: const TextStyle(fontSize: 14, height: 1.35)),
-                  ),
-                ],
+          for (var k = 0; k < insights.length; k++)
+            Reveal(
+              index: k + 1,
+              child: Container(
+                margin: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.orange.withValues(alpha: 0.07),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppColors.orange.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(insights[k].icon,
+                          size: 17, color: AppColors.orange),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(insights[k].text,
+                          style:
+                              const TextStyle(fontSize: 14, height: 1.35)),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -700,16 +818,28 @@ class _XpChartCard extends StatelessWidget {
       icon: Icons.bar_chart_rounded,
       color: AppColors.gold,
       trailing: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
+        duration: const Duration(milliseconds: 220),
+        transitionBuilder: (child, anim) => FadeTransition(
+          opacity: anim,
+          child: ScaleTransition(scale: anim, child: child),
+        ),
         child: info == null
             ? const SizedBox.shrink(key: ValueKey('none'))
-            : Text(
-                info,
+            : Container(
                 key: ValueKey(info),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.orange,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                  color: AppColors.orange.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  info,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.orange,
+                  ),
                 ),
               ),
       ),
@@ -765,65 +895,85 @@ class _TimelineCard extends StatelessWidget {
       icon: Icons.timeline_rounded,
       color: const Color(0xFF0EA5E9),
       child: list.isEmpty
-          ? Text(l.nothingRecorded,
-              style: const TextStyle(color: AppColors.textSecondary))
+          ? EmptyState(
+              icon: Icons.timeline_rounded,
+              color: const Color(0xFF0EA5E9),
+              text: l.nothingRecorded,
+            )
           : Column(
               children: [
                 for (var i = 0; i < list.length; i++)
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(
-                          width: 64,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: Text(_fmtClock(l, list[i].createdAt),
-                                style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.textSecondary)),
-                          ),
-                        ),
-                        Column(
-                          children: [
-                            Container(
-                              width: 32,
-                              height: 32,
-                              decoration: BoxDecoration(
-                                color: AppColors.orange.withValues(alpha: 0.14),
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(_icon(list[i].kind),
-                                  size: 16, color: AppColors.orange),
+                  Reveal(
+                    index: i,
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            width: 64,
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Text(_fmtClock(l, list[i].createdAt),
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.textSecondary)),
                             ),
-                            if (i != list.length - 1)
-                              Expanded(
-                                child: Container(
-                                    width: 2, color: AppColors.border),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 6, bottom: 16),
-                            child: Text(
-                                list[i].kind == 'alarm'
-                                    ? localizedCategoryByEnglishTitle(
-                                        l, list[i].title)
-                                    : list[i].title,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600)),
                           ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(top: 6),
-                          child: Text(l.xpPlus(list[i].xp),
-                              style: const TextStyle(
-                                  color: AppColors.gold,
-                                  fontWeight: FontWeight.w700)),
-                        ),
-                      ],
+                          Column(
+                            children: [
+                              Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color:
+                                      AppColors.orange.withValues(alpha: 0.14),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                      color: AppColors.orange
+                                          .withValues(alpha: 0.3)),
+                                ),
+                                child: Icon(_icon(list[i].kind),
+                                    size: 16, color: AppColors.orange),
+                              ),
+                              if (i != list.length - 1)
+                                Expanded(
+                                  child: Container(
+                                      width: 2, color: AppColors.border),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.only(top: 6, bottom: 16),
+                              child: Text(
+                                  list[i].kind == 'alarm'
+                                      ? localizedCategoryByEnglishTitle(
+                                          l, list[i].title)
+                                      : list[i].title,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 3),
+                              decoration: BoxDecoration(
+                                color: AppColors.gold.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(l.xpPlus(list[i].xp),
+                                  style: const TextStyle(
+                                      color: AppColors.gold,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800)),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
@@ -833,23 +983,21 @@ class _TimelineCard extends StatelessWidget {
 }
 
 class _MiniStat extends StatelessWidget {
+  final IconData icon;
+  final Color color;
   final String label;
   final Widget value;
-  const _MiniStat({required this.label, required this.value});
+  const _MiniStat({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.value,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        children: [
-          value,
-          const SizedBox(height: 2),
-          Text(label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  fontSize: 11, color: AppColors.textSecondary)),
-        ],
-      ),
+      child: StatTile(icon: icon, color: color, label: label, value: value),
     );
   }
 }
@@ -861,9 +1009,10 @@ class _AlarmCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    const big = TextStyle(fontSize: 18, fontWeight: FontWeight.w800);
+    const big = TextStyle(fontSize: 17, fontWeight: FontWeight.w800);
     final maxMission =
         d.missions.fold<int>(1, (m, e) => e.count > m ? e.count : m);
+    final hasWake = d.avgWake != null && d.earliest != null && d.latest != null;
 
     return DashCard(
       title: l.alarmsWakeup,
@@ -874,36 +1023,67 @@ class _AlarmCard extends StatelessWidget {
           Row(
             children: [
               _MiniStat(
+                  icon: Icons.schedule_rounded,
+                  color: AppColors.orange,
                   label: l.average,
                   value: Text(
                       d.avgWake == null ? '--' : _fmtMinutes(l, d.avgWake!),
                       style: big)),
+              const SizedBox(width: 8),
               _MiniStat(
+                  icon: Icons.wb_twilight_rounded,
+                  color: AppColors.gold,
                   label: l.earliest,
                   value: Text(
                       d.earliest == null ? '--' : _fmtMinutes(l, d.earliest!),
                       style: big)),
+              const SizedBox(width: 8),
               _MiniStat(
+                  icon: Icons.bedtime_rounded,
+                  color: const Color(0xFF8B5CF6),
                   label: l.latest,
                   value: Text(
                       d.latest == null ? '--' : _fmtMinutes(l, d.latest!),
                       style: big)),
             ],
           ),
-          const SizedBox(height: 18),
-          Text(l.missionsCompleted,
-              style: const TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 10),
+          if (hasWake) ...[
+            const SizedBox(height: 18),
+            WakeTimeline(
+              avg: d.avgWake!,
+              earliest: d.earliest!,
+              latest: d.latest!,
+              fmt: (m) => _fmtMinutes(l, m),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Icon(Icons.flag_rounded,
+                  size: 18, color: AppColors.orange),
+              const SizedBox(width: 6),
+              Text(l.missionsCompleted,
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w800, fontSize: 15)),
+            ],
+          ),
+          const SizedBox(height: 12),
           if (d.missions.isEmpty)
-            Text(l.noMissionsYet,
-                style: const TextStyle(color: AppColors.textSecondary))
+            EmptyState(
+              icon: Icons.alarm_off_rounded,
+              color: AppColors.orange,
+              text: l.noMissionsYet,
+            )
           else
-            for (final m in d.missions)
+            for (var k = 0; k < d.missions.length; k++)
               LabeledBar(
-                label: localizedCategoryByEnglishTitle(l, m.name),
-                value: m.count / maxMission,
-                trailing: '${m.count}',
-                color: _missionColor(m.name),
+                index: k,
+                rank: k + 1,
+                label:
+                    localizedCategoryByEnglishTitle(l, d.missions[k].name),
+                value: d.missions[k].count / maxMission,
+                trailing: '${d.missions[k].count}',
+                color: _missionColor(d.missions[k].name),
               ),
         ],
       ),
@@ -922,25 +1102,35 @@ class _HabitsCard extends StatelessWidget {
       title: l.habitsTitle,
       icon: Icons.checklist_rounded,
       color: _green,
-      trailing: Text(l.checkInsCount(d.habitChecks),
-          style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textSecondary)),
+      trailing: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: _green.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(l.checkInsCount(d.habitChecks),
+            style: const TextStyle(
+                fontSize: 12, fontWeight: FontWeight.w700, color: _green)),
+      ),
       child: d.habits.isEmpty
-          ? Text(l.noHabitsYet,
-              style: const TextStyle(color: AppColors.textSecondary))
+          ? EmptyState(
+              icon: Icons.checklist_rounded,
+              color: _green,
+              text: l.noHabitsYet,
+            )
           : Column(
               children: [
-                for (final h in d.habits)
+                for (var k = 0; k < d.habits.length; k++)
                   LabeledBar(
-                    icon: habitIcon(h.habit.icon),
-                    label: localizedHabitName(l, h.habit.icon, h.habit.name),
-                    value: h.rate,
+                    index: k,
+                    icon: habitIcon(d.habits[k].habit.icon),
+                    label: localizedHabitName(
+                        l, d.habits[k].habit.icon, d.habits[k].habit.name),
+                    value: d.habits[k].rate,
                     color: _green,
-                    trailing: h.possible == 0
+                    trailing: d.habits[k].possible == 0
                         ? l.labelNew
-                        : '${(h.rate * 100).round()}%  ·  ${h.done}/${h.possible}',
+                        : '${(d.habits[k].rate * 100).round()}%  ·  ${d.habits[k].done}/${d.habits[k].possible}',
                   ),
               ],
             ),
@@ -965,34 +1155,103 @@ class _FitnessCard extends StatelessWidget {
     return DashCard(
       title: l.fitnessTitle,
       icon: Icons.fitness_center_rounded,
-      color: const Color(0xFFEF4444),
+      color: _red,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Bara reps banner
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  _red.withValues(alpha: 0.20),
+                  _red.withValues(alpha: 0.05),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: _red.withValues(alpha: 0.2)),
+            ),
+            child: Row(
+              children: [
+                Pulse(
+                  amount: 0.1,
+                  child: Container(
+                    width: 52,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      color: _red,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: _red.withValues(alpha: 0.4),
+                          blurRadius: 14,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: const Icon(Icons.fitness_center_rounded,
+                        color: Colors.white, size: 26),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CountUp(
+                        value: d.reps,
+                        style: const TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w800,
+                            color: _red,
+                            height: 1.1),
+                      ),
+                      Text(l.totalReps,
+                          style: const TextStyle(
+                              color: AppColors.textSecondary, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               _MiniStat(
+                  icon: Icons.local_fire_department_rounded,
+                  color: _red,
                   label: l.kpiWorkouts,
                   value: CountUp(value: d.workouts, style: big)),
+              const SizedBox(width: 8),
               _MiniStat(
-                  label: l.totalReps,
-                  value: CountUp(value: d.reps, style: big)),
-              _MiniStat(
+                  icon: Icons.alarm_rounded,
+                  color: AppColors.orange,
                   label: l.gymAlarms,
                   value: CountUp(value: gymAlarms, style: big)),
             ],
           ),
           const SizedBox(height: 18),
           if (d.exercises.isEmpty)
-            Text(l.noWorkoutsYet,
-                style: const TextStyle(color: AppColors.textSecondary))
+            EmptyState(
+              icon: Icons.fitness_center_rounded,
+              color: _red,
+              text: l.noWorkoutsYet,
+            )
           else
-            for (final e in d.exercises)
+            for (var k = 0; k < d.exercises.length; k++)
               LabeledBar(
-                label: localizedExerciseByEnglishTitle(l, e.name),
-                value: e.count / maxReps,
-                color: const Color(0xFFEF4444),
-                trailing: l.repsSessions(e.count, e.extra),
+                index: k,
+                rank: k + 1,
+                label: localizedExerciseByEnglishTitle(
+                    l, d.exercises[k].name),
+                value: d.exercises[k].count / maxReps,
+                color: _red,
+                trailing:
+                    l.repsSessions(d.exercises[k].count, d.exercises[k].extra),
               ),
         ],
       ),
@@ -1015,6 +1274,7 @@ class _PrayerCard extends StatelessWidget {
       'isha': l.prayerIsha,
     };
     final p = d.prayer;
+    final entries = names.entries.toList();
     return DashCard(
       title: l.prayersTitle,
       icon: Icons.mosque_rounded,
@@ -1024,8 +1284,8 @@ class _PrayerCard extends StatelessWidget {
         children: [
           ProgressRing(
             progress: p.rate,
-            size: 92,
-            stroke: 9,
+            size: 96,
+            stroke: 10,
             colors: const [_green, Color(0xFF4ADE80)],
             child: CountUp(
               value: (p.rate * 100).round(),
@@ -1038,14 +1298,16 @@ class _PrayerCard extends StatelessWidget {
           Expanded(
             child: Column(
               children: [
-                for (final e in names.entries)
+                for (var k = 0; k < entries.length; k++)
                   LabeledBar(
-                    label: e.value,
+                    index: k,
+                    label: entries[k].value,
                     value: d.elapsed == 0
                         ? 0
-                        : (p.perPrayer[e.key] ?? 0) / d.elapsed,
+                        : (p.perPrayer[entries[k].key] ?? 0) / d.elapsed,
                     color: _green,
-                    trailing: '${p.perPrayer[e.key] ?? 0}/${d.elapsed}',
+                    trailing:
+                        '${p.perPrayer[entries[k].key] ?? 0}/${d.elapsed}',
                   ),
               ],
             ),

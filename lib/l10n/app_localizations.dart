@@ -2987,6 +2987,42 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Unlock with Premium'**
   String get premiumUnlockButton;
+
+  /// No description provided for @catShakeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Shake'**
+  String get catShakeTitle;
+
+  /// No description provided for @catShakeSub.
+  ///
+  /// In en, this message translates to:
+  /// **'Swing your phone left and right'**
+  String get catShakeSub;
+
+  /// No description provided for @shakeInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Swing your phone left and right'**
+  String get shakeInstruction;
+
+  /// No description provided for @shakeHold.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold it firmly in your hand'**
+  String get shakeHold;
+
+  /// No description provided for @shakeSwings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} swings'**
+  String shakeSwings(int count);
+
+  /// No description provided for @shakeNoSensor.
+  ///
+  /// In en, this message translates to:
+  /// **'Motion sensor is not responding.'**
+  String get shakeNoSensor;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

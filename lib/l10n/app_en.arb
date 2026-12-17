@@ -599,6 +599,13 @@
     "madhabHanafi": "Hanafi",
     "madhabShafii": "Shafi'i",
     "madhabMaliki": "Maliki",
-    "madhabHanbali": "Hanbali"
+    "madhabHanbali": "Hanbali",
+    "catShakeTitle": "Shake",
+"catShakeSub": "Swing your phone left and right",
+"shakeInstruction": "Swing your phone left and right",
+"shakeHold": "Hold it firmly in your hand",
+"shakeSwings": "{count} swings",
+"@shakeSwings": { "placeholders": { "count": { "type": "int" } } },
+"shakeNoSensor": "Motion sensor is not responding."
   }
   

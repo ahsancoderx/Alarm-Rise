@@ -61,7 +61,9 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
     _exercise = a?.workout ?? widget.exercise ?? FitnessExercise.squats;
     _reps = _category == AlarmCategory.typing
         ? typingLines(a?.reps ?? 2)
-        : (a?.reps ?? _exercise.defaultReps);
+        : _category == AlarmCategory.shake
+            ? (a?.reps ?? 30)
+            : (a?.reps ?? _exercise.defaultReps);
   }
 
   @override
@@ -293,6 +295,20 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
             Text(
               l.linesMatchTime,
               style: const TextStyle(color: AppColors.textSecondary),
+            ),
+          ],
+          if (_category == AlarmCategory.shake) ...[
+            const SizedBox(height: 24),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final n in const [20, 30, 50])
+                  ChoiceChip(
+                    label: Text(l.shakeSwings(n)),
+                    selected: _reps == n,
+                    onSelected: (_) => setState(() => _reps = n),
+                  ),
+              ],
             ),
           ],
           // Tone and vibration

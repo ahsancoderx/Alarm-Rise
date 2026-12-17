@@ -523,6 +523,12 @@
     "madhabShafii": "الشافعي",
     "madhabMaliki": "المالكي",
     "madhabHanbali": "الحنبلي",
-    "prayerMyLocation": "موقعي"
+    "prayerMyLocation": "موقعي",
+    "catShakeTitle": "الهز",
+"catShakeSub": "حرّك هاتفك يمينًا ويسارًا",
+"shakeInstruction": "حرّك هاتفك يمينًا ويسارًا",
+"shakeHold": "أمسكه بإحكام في يدك",
+"shakeSwings": "عدد الحركات: {count}",
+"shakeNoSensor": "مستشعر الحركة لا يستجيب."
 
 }

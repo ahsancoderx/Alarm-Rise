@@ -23,6 +23,7 @@ import '../../rewards/providers/rewards_providers.dart';
 import '../../rewards/services/rewards_service.dart';
 import '../../../core/utils/motivation_bank.dart';
 import '../../missions/typing/typing_mission.dart';
+import '../../missions/shake/shake_mission.dart';
 import '../widgets/azan_dismiss.dart';
 
 class AlarmRingScreen extends ConsumerStatefulWidget {
@@ -127,7 +128,8 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
       a.category == AlarmCategory.sky ||
       a.category == AlarmCategory.room ||
       a.category == AlarmCategory.hunt ||
-      a.category == AlarmCategory.typing;
+      a.category == AlarmCategory.typing ||
+      a.category == AlarmCategory.shake;
 
   Widget _buildMission(Alarm a) {
     final l = context.l10n;
@@ -178,6 +180,8 @@ class _AlarmRingScreenState extends ConsumerState<AlarmRingScreen> {
           lines: typingLines(a.reps),
           onSolved: _complete,
         );
+      case AlarmCategory.shake:
+        return ShakeMission(swings: a.reps, onSolved: _complete);
       default:
         return _SimpleDismiss(onDismiss: _complete);
     }
