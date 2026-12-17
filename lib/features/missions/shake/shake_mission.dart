@@ -22,17 +22,18 @@ class ShakeMission extends StatefulWidget {
 class _ShakeMissionState extends State<ShakeMission>
     with SingleTickerProviderStateMixin {
   /// Kam karo to aasaan, zyada karo to mushkil.
-  static const _threshold = 12.0;
-  static const _minGap = Duration(milliseconds: 150);
+  static const _threshold = 7.0;
+  static const _minGap = Duration(milliseconds: 120);
 
   late final AnimationController _hint = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 650),
   )..repeat(reverse: true);
 
-  StreamSubscription<UserAccelerometerEvent>? _sub;
+  StreamSubscription<AccelerometerEvent>? _sub;
   Timer? _sensorCheck;
   DateTime _last = DateTime(0);
+  double? _gravityX; // gravity ko alag karne ke liye
   int _count = 0;
   int _direction = 0; // -1 left, 1 right
   bool _noSensor = false;
@@ -43,9 +44,17 @@ class _ShakeMissionState extends State<ShakeMission>
   @override
   void initState() {
     super.initState();
-    _sub = userAccelerometerEventStream(
+    // Raw accelerometer: taqreeban har phone mein hota hai
+    _sub = accelerometerEventStream(
       samplingPeriod: SensorInterval.gameInterval,
-    ).listen(_onMotion, onError: (_) => _fallback(), cancelOnError: true);
+    ).listen(
+      _onMotion,
+      onError: (Object e) {
+        debugPrint('SHAKE sensor error: $e');
+        _fallback();
+      },
+      cancelOnError: true,
+    );
     // Sensor se kuch na aaye to user alarm mein phans na jaye
     _sensorCheck = Timer(const Duration(seconds: 6), _fallback);
   }
@@ -62,14 +71,16 @@ class _ShakeMissionState extends State<ShakeMission>
     if (mounted) setState(() => _noSensor = true);
   }
 
-  void _onMotion(UserAccelerometerEvent e) {
+  void _onMotion(AccelerometerEvent e) {
     _sensorCheck?.cancel();
     if (_done) return;
-    final x = e.x.abs();
-    // Sirf left-right harkat gino
-    if (x < _threshold || x < e.y.abs() || x < e.z.abs()) return;
+    if (_noSensor) setState(() => _noSensor = false);
 
-    final dir = e.x > 0 ? 1 : -1;
+    final g = _gravityX = (_gravityX ?? e.x) * 0.9 + e.x * 0.1;
+    final x = e.x - g; // sirf left-right harkat
+    if (x.abs() < _threshold) return;
+
+    final dir = x > 0 ? 1 : -1;
     final now = DateTime.now();
     if (dir == _direction || now.difference(_last) < _minGap) return;
     _direction = dir;
