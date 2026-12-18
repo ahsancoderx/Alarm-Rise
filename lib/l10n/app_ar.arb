@@ -529,6 +529,11 @@
 "shakeInstruction": "حرّك هاتفك يمينًا ويسارًا",
 "shakeHold": "أمسكه بإحكام في يدك",
 "shakeSwings": "عدد الحركات: {count}",
-"shakeNoSensor": "مستشعر الحركة لا يستجيب."
+"shakeNoSensor": "مستشعر الحركة لا يستجيب.",
+"sectionFree": "مجاني",
+"sectionPremium": "بريميوم",
+"catShakeTitle": "الهز للاستيقاظ",
+"catShakeSub": "هزّ هاتفك"
+
 
 }

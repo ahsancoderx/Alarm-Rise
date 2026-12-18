@@ -606,6 +606,10 @@
 "shakeHold": "Hold it firmly in your hand",
 "shakeSwings": "{count} swings",
 "@shakeSwings": { "placeholders": { "count": { "type": "int" } } },
-"shakeNoSensor": "Motion sensor is not responding."
+"shakeNoSensor": "Motion sensor is not responding.",
+"sectionFree": "Free",
+"sectionPremium": "Premium",
+"catShakeTitle": "Shake to Wake",
+"catShakeSub": "Shake your phone"
   }
   

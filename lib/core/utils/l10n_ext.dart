@@ -79,6 +79,8 @@ String localizedCategoryTitle(AppL10n l, AlarmCategory c) {
       return l.catHuntTitle;
     case 'typing':
       return l.catTypingTitle;
+    case 'shake':
+      return l.catShakeTitle;
     default:
       return c.title;
   }
@@ -102,6 +104,8 @@ String localizedCategorySubtitle(AppL10n l, AlarmCategory c) {
       return l.catHuntSub;
     case 'typing':
       return l.catTypingSub;
+    case 'shake':
+      return l.catShakeSub;
     default:
       return c.subtitle;
   }
@@ -122,6 +126,7 @@ String localizedExerciseTitle(AppL10n l, FitnessExercise e) {
   switch (e.name) {
     case 'squats':
       return l.exSquats;
+    case 'pushUps':
     case 'pushups':
       return l.exPushups;
     case 'situps':

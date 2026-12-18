@@ -1639,10 +1639,10 @@ class AppL10nAr extends AppL10n {
   String get premiumUnlockButton => 'افتح بريميوم';
 
   @override
-  String get catShakeTitle => 'الهز';
+  String get catShakeTitle => 'الهز للاستيقاظ';
 
   @override
-  String get catShakeSub => 'حرّك هاتفك يمينًا ويسارًا';
+  String get catShakeSub => 'هزّ هاتفك';
 
   @override
   String get shakeInstruction => 'حرّك هاتفك يمينًا ويسارًا';
@@ -1657,4 +1657,10 @@ class AppL10nAr extends AppL10n {
 
   @override
   String get shakeNoSensor => 'مستشعر الحركة لا يستجيب.';
+
+  @override
+  String get sectionFree => 'مجاني';
+
+  @override
+  String get sectionPremium => 'بريميوم';
 }

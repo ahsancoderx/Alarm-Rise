@@ -1630,10 +1630,10 @@ class AppL10nEn extends AppL10n {
   String get premiumUnlockButton => 'Unlock with Premium';
 
   @override
-  String get catShakeTitle => 'Shake';
+  String get catShakeTitle => 'Shake to Wake';
 
   @override
-  String get catShakeSub => 'Swing your phone left and right';
+  String get catShakeSub => 'Shake your phone';
 
   @override
   String get shakeInstruction => 'Swing your phone left and right';
@@ -1648,4 +1648,10 @@ class AppL10nEn extends AppL10n {
 
   @override
   String get shakeNoSensor => 'Motion sensor is not responding.';
+
+  @override
+  String get sectionFree => 'Free';
+
+  @override
+  String get sectionPremium => 'Premium';
 }

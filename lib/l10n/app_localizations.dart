@@ -2991,13 +2991,13 @@ abstract class AppL10n {
   /// No description provided for @catShakeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Shake'**
+  /// **'Shake to Wake'**
   String get catShakeTitle;
 
   /// No description provided for @catShakeSub.
   ///
   /// In en, this message translates to:
-  /// **'Swing your phone left and right'**
+  /// **'Shake your phone'**
   String get catShakeSub;
 
   /// No description provided for @shakeInstruction.
@@ -3023,6 +3023,18 @@ abstract class AppL10n {
   /// In en, this message translates to:
   /// **'Motion sensor is not responding.'**
   String get shakeNoSensor;
+
+  /// No description provided for @sectionFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get sectionFree;
+
+  /// No description provided for @sectionPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get sectionPremium;
 }
 
 class _AppL10nDelegate extends LocalizationsDelegate<AppL10n> {

@@ -288,6 +288,12 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
                     label: Text(l.linesCount(n)),
                     selected: _reps == n,
                     onSelected: (_) => setState(() => _reps = n),
+                    showCheckmark: false,
+                     selectedColor: AppColors.orange,
+                     labelStyle: TextStyle(
+                     fontWeight: FontWeight.w700,
+                      color: _reps == n ? Colors.white : AppColors.orange,
+),
                   ),
               ],
             ),
@@ -298,19 +304,25 @@ class _AlarmEditScreenState extends ConsumerState<AlarmEditScreen> {
             ),
           ],
           if (_category == AlarmCategory.shake) ...[
-            const SizedBox(height: 24),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final n in const [20, 30, 50])
-                  ChoiceChip(
-                    label: Text(l.shakeSwings(n)),
-                    selected: _reps == n,
-                    onSelected: (_) => setState(() => _reps = n),
-                  ),
-              ],
-            ),
-          ],
+  const SizedBox(height: 24),
+  Wrap(
+    spacing: 8,
+    children: [
+      for (final n in const [20, 30, 50])
+        ChoiceChip(
+          label: Text(l.shakeSwings(n)),
+          selected: _reps == n,
+          showCheckmark: false,
+          selectedColor: AppColors.orange,
+          labelStyle: TextStyle(
+            fontWeight: FontWeight.w700,
+            color: _reps == n ? Colors.white : AppColors.orange,
+          ),
+          onSelected: (_) => setState(() => _reps = n),
+        ),
+    ],
+  ),
+],
           // Tone and vibration
           const SizedBox(height: 24),
           _SectionTitle(l.sound),
