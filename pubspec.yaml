@@ -1,5 +1,5 @@
 name: flutter_application_1
-description: "A new Flutter project."
+description: "Dayspark - wake up with purpose. Mission alarms, habits, prayer times and rewards that help you rise and level up every day."
 publish_to: 'none'
 
 version: 1.0.0+1
@@ -49,6 +49,7 @@ dev_dependencies:
   drift_dev: ^2.35.3
   build_runner: ^2.17.1
   flutter_native_splash: ^2.4.8
+  flutter_launcher_icons: ^0.14.3
 
 flutter:
   uses-material-design: true
@@ -59,7 +60,20 @@ flutter:
     - assets/hunt/
     - .env
 
+# Android/iOS start screen (Flutter ke chalne se pehle)
 flutter_native_splash:
-  color: "#FF7A1A"
+  color: "#0B0B0F"
+  image: assets/images/logo.png
   android_12:
-    color: "#FF7A1A"
+    color: "#0B0B0F"
+    image: assets/images/logo.png
+    icon_background_color: "#0B0B0F"
+
+# App icon (phone ke home screen par)
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/logo.png"
+  adaptive_icon_background: "#0B0B0F"
+  adaptive_icon_foreground: "assets/images/logo.png"
+  remove_alpha_ios: true

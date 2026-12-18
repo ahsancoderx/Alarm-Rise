@@ -321,69 +321,104 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
   }
 
   Widget _header() {
-    return Column(
-      children: [
-        AnimatedBuilder(
-          animation: _pulse,
-          builder: (_, child) => Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                colors: [AppColors.orange, AppColors.gold],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.orange
-                      .withValues(alpha: 0.25 + 0.2 * _pulse.value),
-                  blurRadius: 18 + 14 * _pulse.value,
-                  offset: const Offset(0, 8),
+  return Column(
+    children: [
+      SizedBox(
+        width: 92,
+        height: 92,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            // Logo with pulsing glow
+            AnimatedBuilder(
+              animation: _pulse,
+              builder: (_, child) => Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary
+                          .withValues(alpha: 0.25 + 0.2 * _pulse.value),
+                      blurRadius: 18 + 14 * _pulse.value,
+                      offset: const Offset(0, 8),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-            child: child,
-          ),
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            switchInCurve: Curves.easeOutBack,
-            transitionBuilder: (c, a) => ScaleTransition(
-              scale: a,
-              child: RotationTransition(
-                turns: Tween<double>(begin: -0.08, end: 0).animate(a),
-                child: FadeTransition(opacity: a, child: c),
+                child: child,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
+                child: Image.asset(
+                  'assets/images/logo.png',
+                  width: 84,
+                  height: 84,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
-            child: Icon(_headerIcon,
-                key: ValueKey(_headerIcon), color: Colors.white, size: 40),
-          ),
+            // Mode badge (changes with sign in / register / reset)
+            PositionedDirectional(
+              end: -2,
+              bottom: -2,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: const LinearGradient(
+                    colors: [AppColors.spark, AppColors.ember],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  border: Border.all(
+                    color: Theme.of(context).scaffoldBackgroundColor,
+                    width: 3,
+                  ),
+                ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 350),
+                  switchInCurve: Curves.easeOutBack,
+                  transitionBuilder: (c, a) => ScaleTransition(
+                    scale: a,
+                    child: RotationTransition(
+                      turns: Tween<double>(begin: -0.08, end: 0).animate(a),
+                      child: FadeTransition(opacity: a, child: c),
+                    ),
+                  ),
+                  child: Icon(_headerIcon,
+                      key: ValueKey(_headerIcon),
+                      color: AppColors.ink,
+                      size: 18),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 18),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: Text(
-            _title,
-            key: ValueKey(_title),
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
-          ),
+      ),
+      const SizedBox(height: 18),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: Text(
+          _title,
+          key: ValueKey(_title),
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
         ),
-        const SizedBox(height: 6),
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          child: Text(
-            _subtitle,
-            key: ValueKey(_subtitle),
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.textSecondary),
-          ),
+      ),
+      const SizedBox(height: 6),
+      AnimatedSwitcher(
+        duration: const Duration(milliseconds: 220),
+        child: Text(
+          _subtitle,
+          key: ValueKey(_subtitle),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
-      ],
-    );
-  }
-
+      ),
+    ],
+  );
+}
   Widget _errorBanner() {
     return _Collapse(
       show: _error != null,
