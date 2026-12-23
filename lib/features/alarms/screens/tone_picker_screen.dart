@@ -248,17 +248,18 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
         children: [
           // Category chips: tap karo to wahan scroll ho jaye
           SizedBox(
-            height: 48,
+            height: 52,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
               itemCount: cats.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
               itemBuilder: (_, i) {
                 final locked =
                     !premium && premiumToneCategories.contains(cats[i]);
                 return ActionChip(
-                  avatar: Icon(_iconFor(cats[i]), size: 18),
+                  avatar: Icon(_iconFor(cats[i]),
+                      size: 18, color: AppColors.orange),
                   label: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -270,6 +271,13 @@ class _TonePickerScreenState extends ConsumerState<TonePickerScreen> {
                       ],
                     ],
                   ),
+                  labelStyle: const TextStyle(
+                    color: AppColors.orange,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  backgroundColor: Colors.white,
+                  side: BorderSide(
+                      color: AppColors.orange.withValues(alpha: 0.4)),
                   onPressed: () => _jumpTo(cats[i]),
                 );
               },

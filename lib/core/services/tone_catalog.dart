@@ -19,7 +19,7 @@ class Tone {
 class ToneCatalog {
   ToneCatalog._();
 
-  static const fallbackAsset = 'assets/tones/alarm_1.mp3';
+  static const fallbackAsset = 'assets/tones/digital-alarm-buzzer.wav';
 
   static const azanAsset = 'assets/tones/azan.mp3';
   static const fajrAzanAsset = 'assets/tones/fajar.mp3';
@@ -45,13 +45,17 @@ class ToneCatalog {
   /// Jo file yahan nahi, magar folder mein hai, wo khud add ho jati hai.
   static const builtIn = <Tone>[
     // Sounds
-    Tone('assets/tones/alarm_1.mp3', 'Classic Alarm', 'Sounds'),
-    Tone('assets/tones/alarm_2.mp3', 'Digital Beep', 'Sounds'),
-    Tone('assets/tones/rooster.mp3', 'Rooster', 'Sounds'),
+    Tone('assets/tones/digital-alarm-buzzer.wav', 'Digital Buzzer', 'Sounds'),
+    Tone('assets/tones/facility-alarm-sound.wav', 'Facility Alarm', 'Sounds'),
 
-    // Music
-    Tone('assets/tones/music_1.mp3', 'Morning Piano', 'Music'),
-    Tone('assets/tones/music_2.mp3', 'Soft Guitar', 'Music'),
+    // Birds
+    Tone('assets/tones/rooster.wav', 'Rooster', 'Birds'),
+    Tone('assets/tones/rooster-crowing.wav', 'Rooster Crowing', 'Birds'),
+
+    // Funny
+    Tone('assets/tones/funny-alarm.mp3', 'Funny Alarm', 'Funny'),
+    Tone('assets/tones/kitty-meow.wav', 'Kitty Meow', 'Funny'),
+    Tone('assets/tones/kitty-begging-meow.wav', 'Kitty Begging', 'Funny'),
 
     // Islamic
     Tone('assets/tones/azan.mp3', 'Azan', 'Islamic'),
@@ -134,9 +138,7 @@ class ToneCatalog {
         .trim()
         .split(' ')
         .where((w) => w.isNotEmpty);
-    return words
-        .map((w) => w[0].toUpperCase() + w.substring(1))
-        .join(' ');
+    return words.map((w) => w[0].toUpperCase() + w.substring(1)).join(' ');
   }
 
   static String _guessCategory(String path) {
@@ -152,7 +154,11 @@ class ToneCatalog {
     if (n.contains('music') || n.contains('piano') || n.contains('guitar')) {
       return 'Music';
     }
-    if (n.contains('bird') || n.contains('sparrow')) return 'Birds';
+    if (n.contains('bird') ||
+        n.contains('sparrow') ||
+        n.contains('rooster')) {
+      return 'Birds';
+    }
     if (n.contains('rain') || n.contains('water') || n.contains('stream')) {
       return 'Rain & Water';
     }
@@ -161,7 +167,7 @@ class ToneCatalog {
     }
     if (n.contains('calm') || n.contains('chime')) return 'Calm';
     if (n.contains('energy') || n.contains('beat')) return 'Energetic';
-    if (n.contains('funny')) return 'Funny';
+    if (n.contains('funny') || n.contains('meow')) return 'Funny';
     return 'Sounds';
   }
 
@@ -175,7 +181,6 @@ class ToneCatalog {
   /// Check whether selected tone is Azan.
   static bool isAzan(String path) {
     final name = displayName(path).toLowerCase();
-
     return name.contains('azan') || name.contains('adhan');
   }
 
@@ -206,19 +211,15 @@ class ToneCatalog {
     if (!isDevicePath(path)) {
       return isBundled(path) ? path : safeFallback;
     }
-
     return File(path).existsSync() ? path : safeFallback;
   }
 
   static Future<Directory> _dir() async {
     final base = await getApplicationDocumentsDirectory();
-
     final dir = Directory(p.join(base.path, 'tones'));
-
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
-
     return dir;
   }
 
@@ -228,24 +229,14 @@ class ToneCatalog {
 
     final files = await dir
         .list()
-        .where(
-          (e) =>
-              e is File &&
-              _audioExt.contains(
-                p.extension(e.path).toLowerCase(),
-              ),
-        )
+        .where((e) =>
+            e is File && _audioExt.contains(p.extension(e.path).toLowerCase()))
         .toList();
 
     files.sort((a, b) => a.path.compareTo(b.path));
 
     return [
-      for (final f in files)
-        Tone(
-          f.path,
-          displayName(f.path),
-          deviceCategory,
-        ),
+      for (final f in files) Tone(f.path, displayName(f.path), deviceCategory),
     ];
   }
 
@@ -253,21 +244,17 @@ class ToneCatalog {
   static Future<String> importFile(String sourcePath) async {
     final dir = await _dir();
 
-    final safe = p
-        .basename(sourcePath)
-        .replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
+    final safe =
+        p.basename(sourcePath).replaceAll(RegExp(r'[^A-Za-z0-9._ -]'), '_');
 
     final dest = p.join(dir.path, safe);
-
     await File(sourcePath).copy(dest);
-
     return dest;
   }
 
   /// App ki copy ki hui device tone delete karta hai.
   static Future<void> deleteDevice(String path) async {
     final f = File(path);
-
     if (await f.exists()) {
       await f.delete();
     }
