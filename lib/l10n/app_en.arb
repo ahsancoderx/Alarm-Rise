@@ -8,7 +8,7 @@
   "languageEnglish": "English",
   "languageArabic": "العربية",
 
-  "premiumTitle": "RiseQuest Premium",
+  "premiumTitle": "DaySpark Premium",
   "premiumTagline": "Wake up better. Level up every day.",
   "restorePurchases": "Restore purchases",
   "retry": "Retry",
@@ -518,7 +518,7 @@
 "rewardsIsha": "Isha",
 "rewardsXpGain": "+{xp} XP",
 "@rewardsXpGain": { "placeholders": { "xp": { "type": "int" } } },
-"premiumTitle": "RiseQuest Premium",
+"premiumTitle": "DaySpark Premium",
     "premiumTagline": "Wake up better. Level up every day.",
     "premiumFeatDashboardTitle": "Advanced dashboard",
     "premiumFeatDashboardSub": "Insights, activity map, every section and Month view",

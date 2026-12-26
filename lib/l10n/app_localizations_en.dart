@@ -28,7 +28,7 @@ class AppL10nEn extends AppL10n {
   String get languageArabic => 'العربية';
 
   @override
-  String get premiumTitle => 'RiseQuest Premium';
+  String get premiumTitle => 'DaySpark Premium';
 
   @override
   String get premiumTagline => 'Wake up better. Level up every day.';

@@ -136,7 +136,7 @@ abstract class AppL10n {
   /// No description provided for @premiumTitle.
   ///
   /// In en, this message translates to:
-  /// **'RiseQuest Premium'**
+  /// **'DaySpark Premium'**
   String get premiumTitle;
 
   /// No description provided for @premiumTagline.
