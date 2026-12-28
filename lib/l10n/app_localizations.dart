@@ -736,7 +736,7 @@ abstract class AppL10n {
   /// No description provided for @profileDefaultName.
   ///
   /// In en, this message translates to:
-  /// **'RiseQuest user'**
+  /// **'DaySpark user'**
   String get profileDefaultName;
 
   /// No description provided for @profileBadgePremium.

@@ -364,14 +364,14 @@ class AppL10nEn extends AppL10n {
   String get profileTitle => 'Profile';
 
   @override
-  String get profileSignInTitle => 'Sign in to RiseQuest';
+  String get profileSignInTitle => 'Sign in to DaySpark';
 
   @override
   String get profileSignInSub =>
       'Back up your streak and XP, and keep your data safe.';
 
   @override
-  String get profileDefaultName => 'RiseQuest user';
+  String get profileDefaultName => 'DaySpark user';
 
   @override
   String get profileBadgePremium => 'PREMIUM';
@@ -434,7 +434,7 @@ class AppL10nEn extends AppL10n {
   String get profileTerms => 'Terms of service';
 
   @override
-  String get profileAbout => 'About RiseQuest';
+  String get profileAbout => 'About DaySpark';
 
   @override
   String get profileTagline => 'Wake up. Level up.';
